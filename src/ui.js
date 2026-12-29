@@ -20,6 +20,8 @@ const elements = {
   fps: getElement('#fps'),
   frameTime: getElement('#frame-time'),
   drawCalls: getElement('#draw-calls'),
+  metricsToggle: getElement('#metrics-toggle'),
+  performanceMetrics: getElement('#performance-metrics'),
   mission: getElement('#mission-text'),
   slowStatus: getElement('#slow-status'),
   resultBanner: getElement('#result-banner'),
@@ -47,6 +49,12 @@ export function updatePerformanceHud({ fps, frameTime, drawCalls }) {
   elements.fps.textContent = String(fps);
   elements.frameTime.textContent = `${frameTime.toFixed(1)} ms`;
   elements.drawCalls.textContent = String(drawCalls);
+}
+
+function setPerformanceMetricsVisible(visible) {
+  elements.performanceMetrics.hidden = !visible;
+  elements.metricsToggle.textContent = visible ? 'Hide metrics' : 'Show metrics';
+  elements.metricsToggle.setAttribute('aria-expanded', String(visible));
 }
 
 export function setMissionText(text) {
@@ -126,6 +134,9 @@ export function bindUiActions({
         swatch.setAttribute('aria-pressed', String(selected));
       });
     });
+  });
+  elements.metricsToggle.addEventListener('click', () => {
+    setPerformanceMetricsVisible(elements.performanceMetrics.hidden);
   });
   elements.optimizationButton.addEventListener('click', onToggleInstancing);
   elements.resetButton.addEventListener('click', onReset);

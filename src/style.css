@@ -44,20 +44,24 @@ body { min-width: 360px; }
   background: linear-gradient(180deg, rgba(5, 15, 22, 0.94), rgba(5, 15, 22, 0.58) 78%, transparent);
 }
 
-.brand { display: flex; align-items: center; gap: 13px; min-width: 235px; }
-.brand-mark {
-  width: 42px; height: 42px; border: 1px solid rgba(77, 228, 208, .6); border-radius: 14px;
-  display: grid; place-items: center; color: var(--accent); font-weight: 800; font-size: 23px;
-  box-shadow: 0 0 22px rgba(77, 228, 208, .13), inset 0 0 16px rgba(77, 228, 208, .08);
-}
+.brand { min-width: 235px; }
 .eyebrow { margin: 0; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .17em; }
 h1 { margin: 3px 0 0; font-size: 15px; letter-spacing: .15em; font-weight: 800; }
 h1 span { color: var(--accent); }
 
 .stats { display: flex; align-items: center; gap: clamp(14px, 2.1vw, 34px); }
+.performance-metrics { display: flex; align-items: center; gap: clamp(14px, 2.1vw, 34px); }
+.performance-metrics[hidden] { display: none; }
 .stat { display: grid; gap: 4px; min-width: 56px; }
 .stat span { color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .12em; }
 .stat strong { color: #f2fbf8; font: 500 15px 'DM Mono', monospace; white-space: nowrap; }
+.metrics-toggle {
+  padding: 7px 9px; border: 1px solid rgba(123, 176, 178, .24); border-radius: 7px;
+  color: #d8e8e6; background: rgba(255,255,255,.045); cursor: pointer;
+  font: 600 10px 'Manrope', sans-serif; white-space: nowrap;
+}
+.metrics-toggle:hover { border-color: rgba(77,228,208,.56); }
+.metrics-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .timer-badge {
   position: fixed; z-index: 2; top: 108px; left: 50%; transform: translateX(-50%);
@@ -173,6 +177,7 @@ kbd {
   .topbar { align-items: flex-start; padding: 13px 16px; flex-direction: column; gap: 12px; }
   .brand { min-width: 0; }
   .stats { width: 100%; justify-content: space-between; gap: 8px; }
+  .performance-metrics { gap: 8px; }
   .stat { min-width: 0; }
   .stat span { font-size: 8px; }
   .stat strong { font-size: 12px; }
@@ -185,6 +190,8 @@ kbd {
 }
 
 @media (max-width: 520px) {
+  .stats { flex-wrap: wrap; }
+  .performance-metrics { flex: 1 0 100%; justify-content: space-between; }
   .controls-hint { bottom: 14px; left: 14px; width: calc(50vw - 20px); }
   .customizer { bottom: 14px; right: 14px; width: calc(50vw - 20px); }
   .objective { top: 179px; left: 14px; }

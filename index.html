@@ -10,18 +10,20 @@
     <main id="game">
       <div class="topbar">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">O</span>
           <div>
             <p class="eyebrow">AUEB · COMPUTER GRAPHICS</p>
             <h1>ASTRONAUT <span>ORB COLLECTOR</span></h1>
           </div>
         </div>
-        <div class="stats" aria-live="polite">
+        <div class="stats">
           <div class="stat"><span>LEVEL</span><strong id="level">01</strong></div>
           <div class="stat"><span>ORBS</span><strong id="score">00 / 10</strong></div>
-          <div class="stat"><span>FPS</span><strong id="fps">—</strong></div>
-          <div class="stat"><span>FRAME</span><strong id="frame-time">— ms</strong></div>
-          <div class="stat"><span>DRAW CALLS</span><strong id="draw-calls">—</strong></div>
+          <button id="metrics-toggle" class="metrics-toggle" type="button" aria-expanded="false" aria-controls="performance-metrics">Show metrics</button>
+          <div id="performance-metrics" class="performance-metrics" aria-label="Performance metrics" hidden>
+            <div class="stat"><span>FPS</span><strong id="fps">—</strong></div>
+            <div class="stat"><span>FRAME</span><strong id="frame-time">— ms</strong></div>
+            <div class="stat"><span>DRAW CALLS</span><strong id="draw-calls">—</strong></div>
+          </div>
         </div>
       </div>
 

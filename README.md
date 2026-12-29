@@ -43,7 +43,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score and top 10 completed runs (including the level reached) persist in the browser. Click **HIGH SCORE** to pause and view the leaderboard.
 - Use **Avatar Lab** to choose a teal, red, pink, or white player suit. Drag its preview to orbit the separate avatar camera.
 - Use **Restart mission** to start over.
-- Toggle **Instancing** to compare the live draw-call count with individual meshes. FPS and frame time are displayed in the top bar.
+- Select **Show metrics** to reveal FPS, frame time, and draw calls. Toggle **Instancing** to compare live draw calls with individual meshes.
 
 ## Computer graphics elements
 
@@ -53,7 +53,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Procedurally generated, consecutive levels with orb placements that avoid obstacles and the portal spawn area.
 - Hemisphere, directional, and point lights; directional-light shadows.
 - Two authored GLSL effects: animated orb surfaces and a rippling portal.
-- 64 repeated perimeter decorations rendered either as one `InstancedMesh` or as individual meshes. The HUD reports FPS, smoothed frame time, and draw calls while toggling between the two modes.
+- 64 repeated perimeter decorations rendered either as one `InstancedMesh` or as individual meshes. The **Show metrics** button reveals FPS, smoothed frame time, and draw calls while toggling between the two modes.
 
 ### Optimization measurement
 
