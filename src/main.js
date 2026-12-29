@@ -190,7 +190,7 @@ for (const [x, z] of obstaclePositions) {
   obstacles.push(obstacle);
 }
 
-const player = createPlayer('#4de4d0');
+const player = createPlayer('#176e68');
 player.position.set(0, 0, 0);
 scene.add(player);
 
@@ -217,7 +217,7 @@ previewControls.enablePan = false;
 previewControls.minDistance = 2.4;
 previewControls.maxDistance = 5.5;
 previewControls.target.set(0, 0.5, 0);
-const previewPlayer = createPlayer('#4de4d0');
+const previewPlayer = createPlayer('#176e68');
 previewScene.add(previewPlayer);
 const previewFloor = new THREE.Mesh(
   new THREE.CircleGeometry(1.5, 48),
