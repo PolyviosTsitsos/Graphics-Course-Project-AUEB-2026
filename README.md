@@ -52,7 +52,8 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 ## Credits
 
-- All game geometry and visual effects are generated in code; there are no third-party art assets.
+- Floor texture: [Metal Plates 009](https://ambientcg.com/view?id=MetalPlates009) from ambientCG, CC0 1.0.
+- Other game geometry and visual effects are generated in code.
 - Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/).
 - Project implementation was developed with GitHub Copilot assistance.
 

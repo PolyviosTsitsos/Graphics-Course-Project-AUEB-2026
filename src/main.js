@@ -88,14 +88,43 @@ const fillLight = new THREE.PointLight('#27c8dc', 28, 24, 2);
 fillLight.position.set(0, 5, 0);
 scene.add(fillLight);
 
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(30, 30),
-  new THREE.MeshStandardMaterial({ color: '#10232c', roughness: 0.82, metalness: 0.16 }),
-);
+const floorMaterial = new THREE.MeshStandardMaterial({
+  color: '#ffffff',
+  roughness: 0.82,
+  metalness: 0.45,
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), floorMaterial);
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -0.12;
 floor.receiveShadow = true;
 scene.add(floor);
+
+async function loadFloorTexture() {
+  const loader = new THREE.TextureLoader();
+  const [colorMap, normalMap, roughnessMap, metalnessMap] = await Promise.all([
+    loader.loadAsync('/textures/metal-plates-009-color.jpg'),
+    loader.loadAsync('/textures/metal-plates-009-normal-gl.jpg'),
+    loader.loadAsync('/textures/metal-plates-009-roughness.jpg'),
+    loader.loadAsync('/textures/metal-plates-009-metalness.jpg'),
+  ]);
+  const maps = [colorMap, normalMap, roughnessMap, metalnessMap];
+  maps.forEach((texture) => {
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(5, 5);
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  });
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  floorMaterial.map = colorMap;
+  floorMaterial.normalMap = normalMap;
+  floorMaterial.roughnessMap = roughnessMap;
+  floorMaterial.metalnessMap = metalnessMap;
+  floorMaterial.normalScale.setScalar(0.55);
+  floorMaterial.needsUpdate = true;
+}
+loadFloorTexture().catch((error) => {
+  console.error('Unable to load the floor texture maps.', error);
+});
 
 const grid = new THREE.GridHelper(30, 30, '#28606a', '#18343e');
 grid.position.y = -0.105;
@@ -363,7 +392,7 @@ function updateHighScore() {
 function applyLevelTheme() {
   const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
   orbMaterial.uniforms.uOrbColor.value.set(theme.orb);
-  floor.material.color.set(theme.floor);
+  floor.material.color.set(theme.floor).lerp(new THREE.Color('#d0d7db'), 0.6);
   scene.background.set(theme.sky);
   scene.fog.color.set(theme.sky);
   fillLight.color.set(theme.orb);
@@ -506,6 +535,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+applyLevelTheme();
 updateHud();
 
 function animate(now) {
