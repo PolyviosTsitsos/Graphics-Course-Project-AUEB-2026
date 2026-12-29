@@ -2,7 +2,7 @@
 
 **Polyvios Tsitsos — 3170163**
 
-A small Three.js collection game created for the AUEB Computer Graphics final assignment.
+A browser-based Three.js collection game created for the AUEB Computer Graphics final assignment.
 
 ## Assignment reference
 
@@ -11,29 +11,25 @@ The original course brief is included at [docs/AUEB Computer Graphics Project As
 ## Run locally
 
 ```bash
-npm install
+cd browser
+npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. To make a production build, run `npm run build`.
-
-## Windows portable executable
-
-Install dependencies with `npm install`, then run `npm run package:portable`. The portable app is created at `release\Astronaut Orb Collector-portable.exe`; copy and run that executable on a 64-bit Windows PC. To launch the desktop app directly from the project during development, use `npm run desktop`.
+Open the local URL printed by Vite. To make a production build, run `npm run build` from the `browser` directory.
 
 ## Code layout
 
-- `src/main.js` creates the Three.js scene and coordinates input, game state, and the render loop.
-- `electron/main.cjs` opens the built game in a secure Electron desktop window.
-- `src/player.js` builds the avatar and applies suit-color changes.
-- `src/collisions.js` handles arena bounds and obstacle response.
-- `src/levels.js` defines level palettes and generates collectible positions.
-- `src/hazards.js` creates and patrols Spiky Balls and handles their contact state.
-- `src/shaders.js` creates the orb and portal shader materials.
-- `src/scoring.js` defines scoring values, formats run time, and loads/saves the high score.
-- `src/ui.js` updates the HUD and connects interface actions.
-- `src/constants.js` contains shared game and arena settings.
-- `src/style.css` contains the game and HUD styles.
+- `browser/src/main.js` creates the Three.js scene and coordinates input, game state, and the render loop.
+- `browser/src/player.js` builds the avatar and applies suit-color changes.
+- `browser/src/collisions.js` handles arena bounds and obstacle response.
+- `browser/src/levels.js` defines level palettes and generates collectible positions.
+- `browser/src/hazards.js` creates and patrols Spiky Balls and handles their contact state.
+- `browser/src/shaders.js` creates the orb and portal shader materials.
+- `browser/src/scoring.js` defines scoring values, formats run time, and loads/saves the high score.
+- `browser/src/ui.js` updates the HUD and connects interface actions.
+- `browser/src/constants.js` contains shared game and arena settings.
+- `browser/src/style.css` contains the game and HUD styles.
 
 ## How to play
 
