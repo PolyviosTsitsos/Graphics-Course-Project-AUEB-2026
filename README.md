@@ -17,9 +17,14 @@ npm run dev
 
 Open the local URL printed by Vite. To make a production build, run `npm run build`.
 
+## Windows portable executable
+
+Install dependencies with `npm install`, then run `npm run package:portable`. The portable app is created at `release\Astronaut Orb Collector-portable.exe`; copy and run that executable on a 64-bit Windows PC. To launch the desktop app directly from the project during development, use `npm run desktop`.
+
 ## Code layout
 
 - `src/main.js` creates the Three.js scene and coordinates input, game state, and the render loop.
+- `electron/main.cjs` opens the built game in a secure Electron desktop window.
 - `src/player.js` builds the avatar and applies suit-color changes.
 - `src/collisions.js` handles arena bounds and obstacle response.
 - `src/levels.js` defines level palettes and generates collectible positions.

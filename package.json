@@ -3,15 +3,44 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop": "npm run build && electron .",
+    "package:portable": "npm run build && electron-builder --win portable --x64"
   },
   "dependencies": {
     "three": "^0.172.0"
   },
   "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "vite": "^6.0.7"
+  },
+  "build": {
+    "appId": "com.aueb.astronautorbcollector",
+    "productName": "Astronaut Orb Collector",
+    "asar": true,
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "artifactName": "${productName}-portable.${ext}"
   }
 }
