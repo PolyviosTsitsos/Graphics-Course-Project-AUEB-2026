@@ -11,6 +11,18 @@ npm run dev
 
 Open the local URL printed by Vite. To make a production build, run `npm run build`.
 
+## Code layout
+
+- `src/main.js` creates the Three.js scene and coordinates input, game state, and the render loop.
+- `src/player.js` builds the avatar and applies suit-color changes.
+- `src/collisions.js` handles arena bounds and obstacle response.
+- `src/levels.js` defines level palettes and generates collectible positions.
+- `src/shaders.js` creates the orb and portal shader materials.
+- `src/scoring.js` defines scoring values, formats run time, and loads/saves the high score.
+- `src/ui.js` updates the HUD and connects interface actions.
+- `src/constants.js` contains shared game and arena settings.
+- `src/style.css` contains the game and HUD styles.
+
 ## How to play
 
 - Move with **WASD** or the **arrow keys**.

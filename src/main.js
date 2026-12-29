@@ -1,32 +1,30 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  ARENA_HALF_SIZE,
+  GAME_DURATION,
+  ORB_COUNT,
+  ORB_TIME_BONUS,
+  WALL_THICKNESS,
+} from './constants.js';
+import { clampPlayerToArena, resolveObstacleCollisions } from './collisions.js';
+import { INITIAL_ORB_POSITIONS, LEVEL_THEMES, generateOrbPositions } from './levels.js';
+import { createPlayer, setPlayerColor } from './player.js';
+import { createOrbMaterial, createPortalMaterial } from './shaders.js';
+import { LEVEL_ADVANCE_BONUS, loadHighScore, ORB_POINTS, saveHighScore } from './scoring.js';
+import {
+  bindUiActions,
+  hideGameOver,
+  setInstancingMode,
+  setMissionText,
+  showGameOver,
+  updateHud as renderHud,
+  updatePerformanceHud,
+} from './ui.js';
 import './style.css';
 
-const ORB_COUNT = 10;
-const GAME_DURATION = 30;
-const ORB_TIME_BONUS = 2;
-const PLAYER_RADIUS = 0.42;
-const WALL_THICKNESS = 0.55;
-const ARENA_HALF_SIZE = 14;
-const ARENA_LIMIT = ARENA_HALF_SIZE - WALL_THICKNESS / 2 - PLAYER_RADIUS;
-
 const gameRoot = document.querySelector('#game');
-const levelElement = document.querySelector('#level');
-const scoreElement = document.querySelector('#score');
-const totalScoreElement = document.querySelector('#total-score');
-const highScoreElement = document.querySelector('#high-score');
-const runTimeElement = document.querySelector('#run-time');
-const timerElement = document.querySelector('#timer');
-const fpsElement = document.querySelector('#fps');
-const frameTimeElement = document.querySelector('#frame-time');
-const drawCallsElement = document.querySelector('#draw-calls');
-const missionText = document.querySelector('#mission-text');
-const resultBanner = document.querySelector('#result-banner');
-const resultTitle = document.querySelector('#result-title');
-const resultMessage = document.querySelector('#result-message');
 const previewCanvas = document.querySelector('#preview-canvas');
-const HIGH_SCORE_STORAGE_KEY = 'orbital-collector-high-score';
-const savedHighScore = Number(window.localStorage.getItem(HIGH_SCORE_STORAGE_KEY));
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07131d');
@@ -131,46 +129,6 @@ for (const [x, z] of obstaclePositions) {
   obstacles.push(obstacle);
 }
 
-function createPlayer(color) {
-  const player = new THREE.Group();
-  const suitMaterial = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.28,
-    metalness: 0.62,
-    emissive: color,
-    emissiveIntensity: 0.13,
-  });
-  const darkMaterial = new THREE.MeshStandardMaterial({
-    color: '#14252d',
-    roughness: 0.3,
-    metalness: 0.55,
-  });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), suitMaterial);
-  body.scale.set(0.82, 1.12, 0.92);
-  body.position.y = 0.47;
-  body.castShadow = true;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 14), darkMaterial);
-  head.position.set(0, 0.91, 0.02);
-  head.castShadow = true;
-  const visor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.29, 0.075, 0.08),
-    new THREE.MeshStandardMaterial({
-      color: '#a8ffff',
-      emissive: '#40e9ee',
-      emissiveIntensity: 1.2,
-      metalness: 0.3,
-      roughness: 0.18,
-    }),
-  );
-  visor.position.set(0, 0.94, 0.21);
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.43, 0.2), darkMaterial);
-  pack.position.set(0, 0.45, -0.36);
-  pack.castShadow = true;
-  player.add(body, head, visor, pack);
-  player.userData.suitMaterial = suitMaterial;
-  return player;
-}
-
 const player = createPlayer('#4de4d0');
 player.position.set(0, 0, 0);
 scene.add(player);
@@ -208,51 +166,9 @@ previewFloor.rotation.x = -Math.PI / 2;
 previewFloor.position.y = -0.08;
 previewScene.add(previewFloor);
 
-const orbMaterial = new THREE.ShaderMaterial({
-  uniforms: {
-    uTime: { value: 0 },
-    uOrbColor: { value: new THREE.Color('#4de4d0') },
-  },
-  vertexShader: `
-    uniform float uTime;
-    varying vec3 vPosition;
-    varying vec3 vNormal;
-    void main() {
-      vPosition = position;
-      vNormal = normalize(normalMatrix * normal);
-      vec3 displaced = position + normal * (0.035 * sin(uTime * 2.4 + position.y * 9.0));
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform float uTime;
-    uniform vec3 uOrbColor;
-    varying vec3 vPosition;
-    varying vec3 vNormal;
-    void main() {
-      float pulse = 0.72 + 0.28 * sin(uTime * 2.4 + vPosition.y * 7.0);
-      float rim = pow(1.0 - abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 2.0);
-      vec3 color = mix(uOrbColor, vec3(1.0), rim * 0.65);
-      gl_FragColor = vec4(color * pulse * 1.35, 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }
-  `,
-});
+const orbMaterial = createOrbMaterial();
 const orbGeometry = new THREE.IcosahedronGeometry(0.34, 2);
-const orbPositions = [
-  [-9, -9],
-  [-6, -1],
-  [-9, 8],
-  [-2, -9],
-  [1, -6],
-  [3, 9],
-  [9, 7],
-  [10, 0],
-  [7, -9],
-  [-8, 1],
-];
-const orbs = orbPositions.map(([x, z], index) => {
+const orbs = INITIAL_ORB_POSITIONS.map(([x, z], index) => {
   const mesh = new THREE.Mesh(orbGeometry, orbMaterial);
   mesh.position.set(x, 0.75 + (index % 3) * 0.12, z);
   mesh.castShadow = true;
@@ -260,33 +176,7 @@ const orbs = orbPositions.map(([x, z], index) => {
   return { mesh, collected: false, phase: index * 0.8 };
 });
 
-const portalMaterial = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } },
-  transparent: true,
-  side: THREE.DoubleSide,
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform float uTime;
-    varying vec2 vUv;
-    void main() {
-      vec2 centered = vUv - 0.5;
-      float radius = length(centered);
-      float angle = atan(centered.y, centered.x);
-      float ring = sin(radius * 58.0 - uTime * 3.2 + sin(angle * 5.0 + uTime) * 2.0);
-      float edge = (1.0 - smoothstep(0.39, 0.5, radius)) * smoothstep(0.05, 0.22, radius);
-      vec3 color = mix(vec3(0.34, 0.18, 0.95), vec3(0.13, 0.92, 0.83), ring * 0.5 + 0.5);
-      gl_FragColor = vec4(color, edge * (0.58 + 0.32 * sin(uTime * 2.0 + radius * 22.0)));
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }
-  `,
-});
+const portalMaterial = createPortalMaterial();
 const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), portalMaterial);
 portal.rotation.x = -Math.PI / 2;
 portal.position.set(0, 0.015, 0);
@@ -307,14 +197,6 @@ portalRing.position.y = 0.09;
 portalRing.visible = false;
 scene.add(portalRing);
 
-const levelThemes = [
-  { name: 'mint', orb: '#4de4d0', floor: '#10232c', sky: '#07131d' },
-  { name: 'amber', orb: '#ffb45b', floor: '#2c231b', sky: '#170f0a' },
-  { name: 'violet', orb: '#bf8cff', floor: '#211a30', sky: '#100b1a' },
-  { name: 'coral', orb: '#ff6f91', floor: '#2d1822', sky: '#1a0c16' },
-  { name: 'blue', orb: '#70a8ff', floor: '#15243a', sky: '#091426' },
-];
-
 function placeOrbs(positions) {
   orbs.forEach((orb, index) => {
     const [x, z] = positions[index];
@@ -325,27 +207,6 @@ function placeOrbs(positions) {
     orb.mesh.visible = true;
     if (!orb.mesh.parent) scene.add(orb.mesh);
   });
-}
-
-function generateOrbPositions() {
-  const positions = [];
-  for (let attempt = 0; positions.length < ORB_COUNT && attempt < 2000; attempt += 1) {
-    const x = THREE.MathUtils.randFloat(-10.5, 10.5);
-    const z = THREE.MathUtils.randFloat(-10.5, 10.5);
-    const overlapsObstacle = obstaclePositions.some(([obstacleX, obstacleZ]) =>
-      Math.abs(x - obstacleX) < 2.1 && Math.abs(z - obstacleZ) < 1.65,
-    );
-    const isTooCloseToCenter = Math.hypot(x, z) < 3.2;
-    const isTooCloseToOrb = positions.some(([otherX, otherZ]) =>
-      Math.hypot(x - otherX, z - otherZ) < 3.2,
-    );
-    if (overlapsObstacle || isTooCloseToCenter || isTooCloseToOrb) continue;
-    positions.push([x, z]);
-  }
-  if (positions.length !== ORB_COUNT) {
-    throw new Error(`Could not place all ${ORB_COUNT} orbs for the next level.`);
-  }
-  return positions;
 }
 
 const decorationGeometry = new THREE.ConeGeometry(0.2, 0.72, 5);
@@ -405,9 +266,7 @@ function setDecorationMode(instanced) {
       return mesh;
     });
   }
-  document.querySelector('#optimization-label').textContent =
-    `Instancing: ${instanced ? 'ON' : 'OFF'}`;
-  document.querySelector('#optimization-button').setAttribute('aria-pressed', String(instanced));
+  setInstancingMode(instanced);
 }
 setDecorationMode(true);
 
@@ -427,7 +286,7 @@ window.addEventListener('blur', () => pressedKeys.clear());
 let level = 1;
 let score = 0;
 let totalScore = 0;
-let highScore = Number.isSafeInteger(savedHighScore) && savedHighScore >= 0 ? savedHighScore : 0;
+let highScore = loadHighScore();
 let timeLeft = GAME_DURATION;
 let runTime = 0;
 let gameState = 'playing';
@@ -436,35 +295,25 @@ let smoothedFrameTime = 16.7;
 let elapsed = 0;
 
 function updateHud() {
-  levelElement.textContent = String(level).padStart(2, '0');
-  scoreElement.textContent = `${String(score).padStart(2, '0')} / ${ORB_COUNT}`;
-  totalScoreElement.textContent = String(totalScore);
-  highScoreElement.textContent = String(highScore);
-  runTimeElement.textContent = formatRunTime(runTime);
-  const seconds = Math.max(0, Math.ceil(timeLeft));
-  timerElement.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-function formatRunTime(seconds) {
-  const totalSeconds = Math.floor(seconds);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const remainingSeconds = totalSeconds % 60;
-  const formattedMinutes = String(minutes).padStart(2, '0');
-  const formattedSeconds = String(remainingSeconds).padStart(2, '0');
-  return hours > 0
-    ? `${String(hours).padStart(2, '0')}:${formattedMinutes}:${formattedSeconds}`
-    : `${formattedMinutes}:${formattedSeconds}`;
+  renderHud({
+    level,
+    score,
+    orbCount: ORB_COUNT,
+    totalScore,
+    highScore,
+    runTime,
+    timeLeft,
+  });
 }
 
 function updateHighScore() {
   if (totalScore <= highScore) return;
   highScore = totalScore;
-  window.localStorage.setItem(HIGH_SCORE_STORAGE_KEY, String(highScore));
+  saveHighScore(highScore);
 }
 
 function applyLevelTheme() {
-  const theme = levelThemes[(level - 1) % levelThemes.length];
+  const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
   orbMaterial.uniforms.uOrbColor.value.set(theme.orb);
   floor.material.color.set(theme.floor);
   scene.background.set(theme.sky);
@@ -476,15 +325,11 @@ function applyLevelTheme() {
 
 function finishGame() {
   gameState = 'lost';
-  resultTitle.textContent = 'Game Over';
-  resultMessage.textContent =
-    `Level ${level}: ${score}/${ORB_COUNT} orbs · Score ${totalScore} · Time ${formatRunTime(runTime)}.`;
-  resultBanner.hidden = false;
-  missionText.textContent = 'Game over — restart to try again.';
+  showGameOver({ level, score, orbCount: ORB_COUNT, totalScore, runTime });
 }
 
 function advanceLevel() {
-  totalScore += 10;
+  totalScore += LEVEL_ADVANCE_BONUS;
   updateHighScore();
   level += 1;
   score = 0;
@@ -492,13 +337,13 @@ function advanceLevel() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  placeOrbs(generateOrbPositions());
+  placeOrbs(generateOrbPositions(obstaclePositions));
   portal.visible = false;
   portalRing.visible = false;
-  resultBanner.hidden = true;
+  hideGameOver();
   applyLevelTheme();
-  const theme = levelThemes[(level - 1) % levelThemes.length];
-  missionText.textContent = `Level ${level}: collect 10 ${theme.name} orbs, then reach the portal.`;
+  const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
+  setMissionText(`Level ${level}: collect 10 ${theme.name} orbs, then reach the portal.`);
   controls.target.set(0, 0, 0);
   updateHud();
 }
@@ -512,61 +357,26 @@ function resetGame() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  placeOrbs(orbPositions);
+  placeOrbs(INITIAL_ORB_POSITIONS);
   portal.visible = false;
   portalRing.visible = false;
-  resultBanner.hidden = true;
-  missionText.textContent = 'Collect all 10 energy orbs, then reach the portal.';
+  hideGameOver();
+  setMissionText('Collect all 10 energy orbs, then reach the portal.');
   applyLevelTheme();
   controls.target.set(0, 0, 0);
   updateHud();
 }
 
-function resolveObstacleCollisions() {
-  for (const obstacle of obstacles) {
-    const halfWidth = 1.2 + PLAYER_RADIUS;
-    const halfDepth = 0.75 + PLAYER_RADIUS;
-    const offsetX = player.position.x - obstacle.position.x;
-    const offsetZ = player.position.z - obstacle.position.z;
-    const nearestX = Math.max(-1.2, Math.min(1.2, offsetX));
-    const nearestZ = Math.max(-0.75, Math.min(0.75, offsetZ));
-    let dx = offsetX - nearestX;
-    let dz = offsetZ - nearestZ;
-    const distance = Math.hypot(dx, dz);
-    if (distance < PLAYER_RADIUS) {
-      if (distance > 0.0001) {
-        const push = PLAYER_RADIUS - distance;
-        player.position.x += (dx / distance) * push;
-        player.position.z += (dz / distance) * push;
-      } else if (Math.abs(offsetX) / halfWidth > Math.abs(offsetZ) / halfDepth) {
-        player.position.x = obstacle.position.x + Math.sign(offsetX || 1) * halfWidth;
-      } else {
-        player.position.z = obstacle.position.z + Math.sign(offsetZ || 1) * halfDepth;
-      }
-    }
-  }
-}
-
-document.querySelectorAll('.swatch').forEach((button) => {
-  button.addEventListener('click', () => {
-    const color = button.dataset.color;
-    player.userData.suitMaterial.color.set(color);
-    player.userData.suitMaterial.emissive.set(color);
-    previewPlayer.userData.suitMaterial.color.set(color);
-    previewPlayer.userData.suitMaterial.emissive.set(color);
-    document.querySelectorAll('.swatch').forEach((swatch) => {
-      const selected = swatch === button;
-      swatch.classList.toggle('selected', selected);
-      swatch.setAttribute('aria-pressed', String(selected));
-    });
-  });
+bindUiActions({
+  onColorChange(color) {
+    setPlayerColor(player, color);
+    setPlayerColor(previewPlayer, color);
+  },
+  onReset: resetGame,
+  onToggleInstancing() {
+    setDecorationMode(!decorationsInstanced);
+  },
 });
-
-document.querySelector('#optimization-button').addEventListener('click', () => {
-  setDecorationMode(!decorationsInstanced);
-});
-document.querySelector('#reset-button').addEventListener('click', resetGame);
-document.querySelector('#play-again-button').addEventListener('click', resetGame);
 
 function updateGame(delta) {
   elapsed += delta;
@@ -591,9 +401,8 @@ function updateGame(delta) {
     movementVector.normalize().multiplyScalar(6.2 * delta);
     player.position.add(movementVector);
     player.rotation.y = Math.atan2(movementVector.x, movementVector.z);
-    player.position.x = THREE.MathUtils.clamp(player.position.x, -ARENA_LIMIT, ARENA_LIMIT);
-    player.position.z = THREE.MathUtils.clamp(player.position.z, -ARENA_LIMIT, ARENA_LIMIT);
-    resolveObstacleCollisions();
+    clampPlayerToArena(player);
+    resolveObstacleCollisions(player, obstacles);
   }
 
   for (const orb of orbs) {
@@ -604,13 +413,13 @@ function updateGame(delta) {
       orb.collected = true;
       orb.mesh.visible = false;
       score += 1;
-      totalScore += 1;
+      totalScore += ORB_POINTS;
       timeLeft += ORB_TIME_BONUS;
       updateHighScore();
       if (score === ORB_COUNT) {
         portal.visible = true;
         portalRing.visible = true;
-        missionText.textContent = 'All orbs secured. Reach the glowing portal at the arena center!';
+        setMissionText('All orbs secured. Reach the glowing portal at the arena center!');
       }
     }
   }
@@ -651,8 +460,10 @@ function animate(now) {
   previewControls.update();
   previewPlayer.rotation.y += delta * 0.35;
   previewRenderer.render(previewScene, previewCamera);
-  fpsElement.textContent = String(Math.round(1000 / Math.max(smoothedFrameTime, 0.1)));
-  frameTimeElement.textContent = `${smoothedFrameTime.toFixed(1)} ms`;
-  drawCallsElement.textContent = String(renderer.info.render.calls);
+  updatePerformanceHud({
+    fps: Math.round(1000 / Math.max(smoothedFrameTime, 0.1)),
+    frameTime: smoothedFrameTime,
+    drawCalls: renderer.info.render.calls,
+  });
 }
 requestAnimationFrame(animate);

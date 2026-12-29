@@ -1,0 +1,83 @@
+import { formatRunTime } from './scoring.js';
+
+function getElement(selector) {
+  const element = document.querySelector(selector);
+  if (!element) throw new Error(`Missing game UI element: ${selector}`);
+  return element;
+}
+
+const elements = {
+  level: getElement('#level'),
+  score: getElement('#score'),
+  totalScore: getElement('#total-score'),
+  highScore: getElement('#high-score'),
+  runTime: getElement('#run-time'),
+  timer: getElement('#timer'),
+  fps: getElement('#fps'),
+  frameTime: getElement('#frame-time'),
+  drawCalls: getElement('#draw-calls'),
+  mission: getElement('#mission-text'),
+  resultBanner: getElement('#result-banner'),
+  resultTitle: getElement('#result-title'),
+  resultMessage: getElement('#result-message'),
+  resetButton: getElement('#reset-button'),
+  playAgainButton: getElement('#play-again-button'),
+  optimizationButton: getElement('#optimization-button'),
+  optimizationLabel: getElement('#optimization-label'),
+  swatches: [...document.querySelectorAll('.swatch')],
+};
+
+export function updateHud({ level, score, orbCount, totalScore, highScore, runTime, timeLeft }) {
+  elements.level.textContent = String(level).padStart(2, '0');
+  elements.score.textContent = `${String(score).padStart(2, '0')} / ${orbCount}`;
+  elements.totalScore.textContent = String(totalScore);
+  elements.highScore.textContent = String(highScore);
+  elements.runTime.textContent = formatRunTime(runTime);
+  const seconds = Math.max(0, Math.ceil(timeLeft));
+  elements.timer.textContent =
+    `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function updatePerformanceHud({ fps, frameTime, drawCalls }) {
+  elements.fps.textContent = String(fps);
+  elements.frameTime.textContent = `${frameTime.toFixed(1)} ms`;
+  elements.drawCalls.textContent = String(drawCalls);
+}
+
+export function setMissionText(text) {
+  elements.mission.textContent = text;
+}
+
+export function showGameOver({ level, score, orbCount, totalScore, runTime }) {
+  elements.resultTitle.textContent = 'Game Over';
+  elements.resultMessage.textContent =
+    `Level ${level}: ${score}/${orbCount} orbs · Score ${totalScore} · Time ${formatRunTime(runTime)}.`;
+  elements.resultBanner.hidden = false;
+  setMissionText('Game over — restart to try again.');
+}
+
+export function hideGameOver() {
+  elements.resultBanner.hidden = true;
+}
+
+export function setInstancingMode(instanced) {
+  elements.optimizationLabel.textContent = `Instancing: ${instanced ? 'ON' : 'OFF'}`;
+  elements.optimizationButton.setAttribute('aria-pressed', String(instanced));
+}
+
+export function bindUiActions({ onColorChange, onReset, onToggleInstancing }) {
+  elements.swatches.forEach((button) => {
+    button.addEventListener('click', () => {
+      const color = button.dataset.color;
+      onColorChange(color);
+      elements.swatches.forEach((swatch) => {
+        const selected = swatch === button;
+        swatch.classList.toggle('selected', selected);
+        swatch.setAttribute('aria-pressed', String(selected));
+      });
+    });
+  });
+  elements.optimizationButton.addEventListener('click', onToggleInstancing);
+  elements.resetButton.addEventListener('click', onReset);
+  elements.playAgainButton.addEventListener('click', onReset);
+}
