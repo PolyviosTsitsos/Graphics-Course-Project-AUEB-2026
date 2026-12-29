@@ -1,2 +1,40 @@
-# Graphics-Course-Project-AUEB-2026
-Interactive 3D game built with Three.js featuring a customizable player entity, camera controls, dynamic interactions, multi-light shadows, collision detection, custom GLSL shaders, and live-benchmarked rendering optimizations
+# Orbital Collector
+
+A small Three.js collection game created for the AUEB Computer Graphics final assignment.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. To make a production build, run `npm run build`.
+
+## How to play
+
+- Move with **WASD** or the **arrow keys**.
+- Drag the main view to orbit the camera; use the mouse wheel to zoom.
+- Collect all 10 energy orbs before the 90-second timer expires, then reach the portal in the center.
+- Use **Avatar Lab** to change the player suit color. Drag its preview to orbit the separate avatar camera.
+- Use **Restart mission** to start over.
+- Toggle **Instancing** to compare the live draw-call count with individual meshes. FPS and frame time are displayed in the top bar.
+
+## Computer graphics elements
+
+- Procedural Three.js arena, player, obstacles, collectibles, portal, and render/update loop.
+- Orbit-controlled game camera and an independent orbit camera for the real-time customization preview.
+- Collectible and portal interactions with arena-boundary and obstacle collision response.
+- Hemisphere, directional, and point lights; directional-light shadows.
+- Two authored GLSL effects: animated orb surfaces and a rippling portal.
+- 64 repeated perimeter decorations rendered either as one `InstancedMesh` or as individual meshes. The HUD reports FPS, smoothed frame time, and draw calls while toggling between the two modes.
+
+## Credits
+
+- All game geometry and visual effects are generated in code; there are no third-party art assets.
+- Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/).
+- Project implementation was developed with GitHub Copilot assistance. The student is responsible for understanding and explaining the submitted code and techniques.
+
+## Team
+
+Add the team member name(s) before submission.

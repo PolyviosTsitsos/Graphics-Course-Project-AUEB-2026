@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07131d" />
+    <title>Orb Collector — AUEB Computer Graphics</title>
+  </head>
+  <body>
+    <main id="game">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">O</span>
+          <div>
+            <p class="eyebrow">AUEB · COMPUTER GRAPHICS</p>
+            <h1>ORBITAL <span>COLLECTOR</span></h1>
+          </div>
+        </div>
+        <div class="stats" aria-live="polite">
+          <div class="stat"><span>ORBS</span><strong id="score">00 / 10</strong></div>
+          <div class="stat"><span>TIME</span><strong id="timer">01:30</strong></div>
+          <div class="stat"><span>FPS</span><strong id="fps">—</strong></div>
+          <div class="stat"><span>FRAME</span><strong id="frame-time">— ms</strong></div>
+          <div class="stat"><span>DRAW CALLS</span><strong id="draw-calls">—</strong></div>
+        </div>
+      </div>
+
+      <section class="objective panel">
+        <span class="status-dot"></span>
+        <div>
+          <p class="eyebrow">MISSION</p>
+          <p id="mission-text">Collect all 10 energy orbs, then reach the portal.</p>
+        </div>
+      </section>
+
+      <section class="controls-hint panel">
+        <p class="eyebrow">MOVE</p>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>or arrow keys</span></p>
+        <p><kbd>Mouse</kbd> <span>orbit / zoom camera</span></p>
+        <button id="reset-button" class="secondary-button">Restart mission</button>
+      </section>
+
+      <section class="customizer panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">AVATAR LAB</p>
+            <h2>Customize</h2>
+          </div>
+          <span class="live-tag">LIVE</span>
+        </div>
+        <div class="preview-wrap">
+          <canvas id="preview-canvas" aria-label="Orbiting preview of your avatar"></canvas>
+          <span class="preview-caption">DRAG TO ORBIT</span>
+        </div>
+        <p class="eyebrow color-label">SUIT COLOR</p>
+        <div class="swatches" role="group" aria-label="Choose avatar color">
+          <button class="swatch selected" data-color="#4de4d0" style="--swatch:#4de4d0" aria-label="Mint" aria-pressed="true"></button>
+          <button class="swatch" data-color="#ffb45b" style="--swatch:#ffb45b" aria-label="Amber" aria-pressed="false"></button>
+          <button class="swatch" data-color="#bf8cff" style="--swatch:#bf8cff" aria-label="Violet" aria-pressed="false"></button>
+          <button class="swatch" data-color="#ff6f91" style="--swatch:#ff6f91" aria-label="Coral" aria-pressed="false"></button>
+        </div>
+        <button id="optimization-button" class="optimization-button" aria-pressed="true">
+          <span class="optimization-indicator"></span>
+          <span id="optimization-label">Instancing: ON</span>
+          <span class="compare-hint">compare</span>
+        </button>
+      </section>
+
+      <div id="result-banner" class="result-banner" hidden>
+        <p class="eyebrow">MISSION UPDATE</p>
+        <h2 id="result-title"></h2>
+        <p id="result-message"></p>
+        <button id="play-again-button" class="primary-button">Play again</button>
+      </div>
+      <div class="bottom-note">THREE.JS · CUSTOM GLSL · INSTANCED MESHES</div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
