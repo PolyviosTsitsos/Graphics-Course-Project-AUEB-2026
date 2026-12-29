@@ -3,7 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './style.css';
 
 const ORB_COUNT = 10;
-const GAME_DURATION = 90;
+const GAME_DURATION = 30;
+const ORB_TIME_BONUS = 2;
 const PLAYER_RADIUS = 0.42;
 const WALL_THICKNESS = 0.55;
 const ARENA_HALF_SIZE = 14;
@@ -475,11 +476,11 @@ function applyLevelTheme() {
 
 function finishGame() {
   gameState = 'lost';
-  resultTitle.textContent = 'Time expired';
+  resultTitle.textContent = 'Game Over';
   resultMessage.textContent =
     `Level ${level}: ${score}/${ORB_COUNT} orbs · Score ${totalScore} · Time ${formatRunTime(runTime)}.`;
   resultBanner.hidden = false;
-  missionText.textContent = 'Mission failed — restart to try again.';
+  missionText.textContent = 'Game over — restart to try again.';
 }
 
 function advanceLevel() {
@@ -604,6 +605,7 @@ function updateGame(delta) {
       orb.mesh.visible = false;
       score += 1;
       totalScore += 1;
+      timeLeft += ORB_TIME_BONUS;
       updateHighScore();
       if (score === ORB_COUNT) {
         portal.visible = true;

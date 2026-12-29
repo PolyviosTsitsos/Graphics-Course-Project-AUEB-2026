@@ -15,7 +15,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 - Move with **WASD** or the **arrow keys**.
 - Drag the main view to orbit the camera; use the mouse wheel to zoom.
-- Collect all 10 energy orbs before the 90-second timer expires, then reach the portal in the center.
+- Each level starts with 30 seconds. Collect all 10 energy orbs and reach the portal; each orb adds 2 seconds.
 - Reaching the portal starts the next level with new orb positions, a different orb color, and a matching arena palette.
 - Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score persists in the browser, and the HUD tracks total run time across levels.
 - Use **Avatar Lab** to change the player suit color. Drag its preview to orbit the separate avatar camera.
