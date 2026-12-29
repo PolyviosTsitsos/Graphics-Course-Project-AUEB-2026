@@ -573,7 +573,7 @@ function applyLevelTheme() {
 
 function finishGame() {
   gameState = 'lost';
-  recordScore(totalScore);
+  recordScore(totalScore, level);
   updateSlowStatus(0);
   showGameOver({ level, score, orbCount: ORB_COUNT, totalScore, runTime });
 }
@@ -602,7 +602,7 @@ function advanceLevel() {
 }
 
 function resetGame() {
-  if (gameState === 'playing' && totalScore > 0) recordScore(totalScore);
+  if (gameState === 'playing' && totalScore > 0) recordScore(totalScore, level);
   level = 1;
   score = 0;
   totalScore = 0;

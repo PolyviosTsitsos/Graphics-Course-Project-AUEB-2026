@@ -35,12 +35,12 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Move with **WASD** or the **arrow keys**.
 - Drag the main view to orbit the camera; use the mouse wheel to zoom.
 - **Goal:** Each level starts with 30 seconds. Collect 10 orbs, then reach the portal at the arena center before time runs out to advance. Every orb adds 2 seconds.
-- **Spiky Balls:** These red hazards patrol horizontally or vertically. Contact slows movement for 2 seconds. One more appears each level, up to 10; all disappear once you collect 10 orbs.
+- **Spiky Balls:** These red hazards patrol horizontally or vertically at increased speed. There are 6 in the first level, one more appears each level up to 20, and contact slows movement for 2 seconds. All disappear once you collect 10 orbs.
 - **Border Cones:** Before all 10 orbs are collected, touching a mustard-yellow cone teleports you to a safe spot far from the remaining orbs and slows movement for 2 seconds. They stop teleporting you after all 10 are collected.
 - **Cargo crates and relay outposts:** These are collidable and randomly repositioned each level. Relays have satellite dishes, solar panels, oxygen tanks, and beacon lights.
 - Reaching the portal starts the next level with new orb positions and a matching arena palette.
 - The five hand-designed level themes are followed by procedurally generated palettes that continue changing as levels advance.
-- Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score and top 10 completed runs persist in the browser. Click **HIGH SCORE** to pause and view the leaderboard.
+- Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score and top 10 completed runs (including the level reached) persist in the browser. Click **HIGH SCORE** to pause and view the leaderboard.
 - Use **Avatar Lab** to choose a teal, red, pink, or white player suit. Drag its preview to orbit the separate avatar camera.
 - Use **Restart mission** to start over.
 - Toggle **Instancing** to compare the live draw-call count with individual meshes. FPS and frame time are displayed in the top bar.

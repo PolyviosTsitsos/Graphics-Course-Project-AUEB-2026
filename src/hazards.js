@@ -9,8 +9,8 @@ import {
   WALL_THICKNESS,
 } from './constants.js';
 
-export const BASE_HAZARD_COUNT = 4;
-export const MAX_HAZARD_COUNT = 10;
+export const BASE_HAZARD_COUNT = 6;
+export const MAX_HAZARD_COUNT = 20;
 export const HAZARD_PLACEMENT_DISTANCE = 2;
 
 const SPIKE_COUNT = 12;

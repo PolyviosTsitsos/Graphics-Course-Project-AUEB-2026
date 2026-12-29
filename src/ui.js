@@ -79,14 +79,17 @@ export function showLeaderboard(scores) {
     emptyMessage.textContent = 'No scores yet. Finish a run to set a score.';
     elements.leaderboardList.append(emptyMessage);
   } else {
-    scores.forEach((score, index) => {
+    scores.forEach((entry, index) => {
       const row = document.createElement('li');
       const rank = document.createElement('span');
       const value = document.createElement('strong');
+      const level = document.createElement('span');
       rank.className = 'leaderboard-rank';
       rank.textContent = `#${index + 1}`;
-      value.textContent = String(score);
-      row.append(rank, value);
+      value.textContent = String(entry.score);
+      level.className = 'leaderboard-level';
+      level.textContent = entry.level === null ? 'Level —' : `Level ${entry.level}`;
+      row.append(rank, value, level);
       elements.leaderboardList.append(row);
     });
   }

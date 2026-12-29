@@ -160,6 +160,7 @@ kbd {
   background: rgba(255,255,255,.035); font: 12px 'DM Mono', monospace;
 }
 .leaderboard-list li strong { color: var(--accent); font: 600 13px 'DM Mono', monospace; }
+.leaderboard-list .leaderboard-level { color: var(--muted); font-size: 11px; }
 .leaderboard-list .leaderboard-empty { color: var(--muted); font: 12px 'Manrope', sans-serif; }
 .leaderboard-dialog .primary-button { width: 100%; }
 .bottom-note { position: fixed; z-index: 2; bottom: 13px; left: 50%; transform: translateX(-50%); color: rgba(167,197,198,.52); font: 8px 'DM Mono', monospace; letter-spacing: .18em; white-space: nowrap; }

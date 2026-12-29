@@ -18,25 +18,43 @@ export function loadTopScores() {
   const savedScores = window.localStorage.getItem(LEADERBOARD_STORAGE_KEY);
   if (savedScores === null) {
     const highScore = loadHighScore();
-    return highScore > 0 ? [highScore] : [];
+    return highScore > 0 ? [{ score: highScore, level: null }] : [];
   }
   const scores = JSON.parse(savedScores);
-  if (!Array.isArray(scores) || scores.some((score) =>
-    !Number.isSafeInteger(score) || score < 0,
-  )) {
+  if (!Array.isArray(scores)) {
     throw new Error('Saved leaderboard data is invalid.');
   }
-  return scores.sort((a, b) => b - a).slice(0, LEADERBOARD_SIZE);
+  const entries = scores.map((entry) => {
+    if (Number.isSafeInteger(entry) && entry >= 0) {
+      return { score: entry, level: null };
+    }
+    if (
+      entry &&
+      typeof entry === 'object' &&
+      Number.isSafeInteger(entry.score) &&
+      entry.score >= 0 &&
+      (entry.level === null || (Number.isSafeInteger(entry.level) && entry.level > 0))
+    ) {
+      return { score: entry.score, level: entry.level };
+    }
+    throw new Error('Saved leaderboard data is invalid.');
+  });
+  return entries
+    .sort((a, b) => b.score - a.score || (b.level ?? 0) - (a.level ?? 0))
+    .slice(0, LEADERBOARD_SIZE);
 }
 
-export function recordScore(score) {
+export function recordScore(score, level) {
   if (!Number.isSafeInteger(score) || score < 0) {
     throw new RangeError('A leaderboard score must be a nonnegative integer.');
   }
+  if (!Number.isSafeInteger(level) || level < 1) {
+    throw new RangeError('A leaderboard level must be a positive integer.');
+  }
   const scores = loadTopScores();
   if (score === 0) return scores;
-  const topScores = [...scores, score]
-    .sort((a, b) => b - a)
+  const topScores = [...scores, { score, level }]
+    .sort((a, b) => b.score - a.score || b.level - a.level)
     .slice(0, LEADERBOARD_SIZE);
   window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(topScores));
   return topScores;
