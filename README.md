@@ -16,6 +16,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Move with **WASD** or the **arrow keys**.
 - Drag the main view to orbit the camera; use the mouse wheel to zoom.
 - Collect all 10 energy orbs before the 90-second timer expires, then reach the portal in the center.
+- Reaching the portal starts the next level with new orb positions, a different orb color, and a matching arena palette.
 - Use **Avatar Lab** to change the player suit color. Drag its preview to orbit the separate avatar camera.
 - Use **Restart mission** to start over.
 - Toggle **Instancing** to compare the live draw-call count with individual meshes. FPS and frame time are displayed in the top bar.
@@ -25,6 +26,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Procedural Three.js arena, player, obstacles, collectibles, portal, and render/update loop.
 - Orbit-controlled game camera and an independent orbit camera for the real-time customization preview.
 - Collectible and portal interactions with arena-boundary and obstacle collision response.
+- Procedurally generated, consecutive levels with orb placements that avoid obstacles and the portal spawn area.
 - Hemisphere, directional, and point lights; directional-light shadows.
 - Two authored GLSL effects: animated orb surfaces and a rippling portal.
 - 64 repeated perimeter decorations rendered either as one `InstancedMesh` or as individual meshes. The HUD reports FPS, smoothed frame time, and draw calls while toggling between the two modes.

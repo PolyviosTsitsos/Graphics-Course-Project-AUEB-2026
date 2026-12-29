@@ -10,6 +10,7 @@ const ARENA_HALF_SIZE = 14;
 const ARENA_LIMIT = ARENA_HALF_SIZE - WALL_THICKNESS / 2 - PLAYER_RADIUS;
 
 const gameRoot = document.querySelector('#game');
+const levelElement = document.querySelector('#level');
 const scoreElement = document.querySelector('#score');
 const timerElement = document.querySelector('#timer');
 const fpsElement = document.querySelector('#fps');
@@ -202,7 +203,10 @@ previewFloor.position.y = -0.08;
 previewScene.add(previewFloor);
 
 const orbMaterial = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } },
+  uniforms: {
+    uTime: { value: 0 },
+    uOrbColor: { value: new THREE.Color('#4de4d0') },
+  },
   vertexShader: `
     uniform float uTime;
     varying vec3 vPosition;
@@ -216,12 +220,13 @@ const orbMaterial = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     uniform float uTime;
+    uniform vec3 uOrbColor;
     varying vec3 vPosition;
     varying vec3 vNormal;
     void main() {
       float pulse = 0.72 + 0.28 * sin(uTime * 2.4 + vPosition.y * 7.0);
       float rim = pow(1.0 - abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 2.0);
-      vec3 color = mix(vec3(0.12, 0.84, 0.94), vec3(0.68, 1.0, 0.91), rim);
+      vec3 color = mix(uOrbColor, vec3(1.0), rim * 0.65);
       gl_FragColor = vec4(color * pulse * 1.35, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -295,6 +300,47 @@ portalRing.rotation.x = Math.PI / 2;
 portalRing.position.y = 0.09;
 portalRing.visible = false;
 scene.add(portalRing);
+
+const levelThemes = [
+  { name: 'mint', orb: '#4de4d0', floor: '#10232c', sky: '#07131d' },
+  { name: 'amber', orb: '#ffb45b', floor: '#2c231b', sky: '#170f0a' },
+  { name: 'violet', orb: '#bf8cff', floor: '#211a30', sky: '#100b1a' },
+  { name: 'coral', orb: '#ff6f91', floor: '#2d1822', sky: '#1a0c16' },
+  { name: 'blue', orb: '#70a8ff', floor: '#15243a', sky: '#091426' },
+];
+
+function placeOrbs(positions) {
+  orbs.forEach((orb, index) => {
+    const [x, z] = positions[index];
+    orb.collected = false;
+    orb.phase = index * 0.8;
+    orb.mesh.position.set(x, 0.75 + (index % 3) * 0.12, z);
+    orb.mesh.rotation.set(0, 0, 0);
+    orb.mesh.visible = true;
+    if (!orb.mesh.parent) scene.add(orb.mesh);
+  });
+}
+
+function generateOrbPositions() {
+  const positions = [];
+  for (let attempt = 0; positions.length < ORB_COUNT && attempt < 2000; attempt += 1) {
+    const x = THREE.MathUtils.randFloat(-10.5, 10.5);
+    const z = THREE.MathUtils.randFloat(-10.5, 10.5);
+    const overlapsObstacle = obstaclePositions.some(([obstacleX, obstacleZ]) =>
+      Math.abs(x - obstacleX) < 2.1 && Math.abs(z - obstacleZ) < 1.65,
+    );
+    const isTooCloseToCenter = Math.hypot(x, z) < 3.2;
+    const isTooCloseToOrb = positions.some(([otherX, otherZ]) =>
+      Math.hypot(x - otherX, z - otherZ) < 3.2,
+    );
+    if (overlapsObstacle || isTooCloseToCenter || isTooCloseToOrb) continue;
+    positions.push([x, z]);
+  }
+  if (positions.length !== ORB_COUNT) {
+    throw new Error(`Could not place all ${ORB_COUNT} orbs for the next level.`);
+  }
+  return positions;
+}
 
 const decorationGeometry = new THREE.ConeGeometry(0.2, 0.72, 5);
 const decorationMaterial = new THREE.MeshStandardMaterial({
@@ -372,6 +418,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => pressedKeys.delete(event.key.toLowerCase()));
 window.addEventListener('blur', () => pressedKeys.clear());
 
+let level = 1;
 let score = 0;
 let timeLeft = GAME_DURATION;
 let gameState = 'playing';
@@ -380,36 +427,62 @@ let smoothedFrameTime = 16.7;
 let elapsed = 0;
 
 function updateHud() {
+  levelElement.textContent = String(level).padStart(2, '0');
   scoreElement.textContent = `${String(score).padStart(2, '0')} / ${ORB_COUNT}`;
   const seconds = Math.max(0, Math.ceil(timeLeft));
   timerElement.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function finishGame(won) {
-  gameState = won ? 'won' : 'lost';
-  resultTitle.textContent = won ? 'Portal reached!' : 'Time expired';
-  resultMessage.textContent = won
-    ? 'All orbs recovered. Mission complete.'
-    : `You recovered ${score} of ${ORB_COUNT} orbs. Try another run.`;
-  resultBanner.hidden = false;
-  missionText.textContent = won ? 'Mission complete — well done.' : 'Mission failed — restart to try again.';
+function applyLevelTheme() {
+  const theme = levelThemes[(level - 1) % levelThemes.length];
+  orbMaterial.uniforms.uOrbColor.value.set(theme.orb);
+  floor.material.color.set(theme.floor);
+  scene.background.set(theme.sky);
+  scene.fog.color.set(theme.sky);
+  fillLight.color.set(theme.orb);
+  portalRing.material.color.set(theme.orb);
+  portalRing.material.emissive.set(theme.orb);
 }
 
-function resetGame() {
+function finishGame() {
+  gameState = 'lost';
+  resultTitle.textContent = 'Time expired';
+  resultMessage.textContent = `You recovered ${score} of ${ORB_COUNT} orbs on level ${level}. Try again.`;
+  resultBanner.hidden = false;
+  missionText.textContent = 'Mission failed — restart to try again.';
+}
+
+function advanceLevel() {
+  level += 1;
   score = 0;
   timeLeft = GAME_DURATION;
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  for (const orb of orbs) {
-    orb.collected = false;
-    orb.mesh.visible = true;
-    if (!orb.mesh.parent) scene.add(orb.mesh);
-  }
+  placeOrbs(generateOrbPositions());
+  portal.visible = false;
+  portalRing.visible = false;
+  resultBanner.hidden = true;
+  applyLevelTheme();
+  const theme = levelThemes[(level - 1) % levelThemes.length];
+  missionText.textContent = `Level ${level}: collect 10 ${theme.name} orbs, then reach the portal.`;
+  controls.target.set(0, 0, 0);
+  updateHud();
+}
+
+function resetGame() {
+  level = 1;
+  score = 0;
+  timeLeft = GAME_DURATION;
+  gameState = 'playing';
+  player.position.set(0, 0, 0);
+  player.rotation.y = 0;
+  placeOrbs(orbPositions);
   portal.visible = false;
   portalRing.visible = false;
   resultBanner.hidden = true;
   missionText.textContent = 'Collect all 10 energy orbs, then reach the portal.';
+  applyLevelTheme();
   controls.target.set(0, 0, 0);
   updateHud();
 }
@@ -504,9 +577,9 @@ function updateGame(delta) {
   }
 
   if (score === ORB_COUNT && Math.hypot(player.position.x, player.position.z) < 1.35) {
-    finishGame(true);
+    advanceLevel();
   } else if (timeLeft <= 0) {
-    finishGame(false);
+    finishGame();
   }
   controls.target.set(player.position.x, 0, player.position.z);
   updateHud();
