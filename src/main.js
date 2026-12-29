@@ -7,6 +7,7 @@ import {
   OBSTACLE_HALF_WIDTH,
   ORB_COUNT,
   ORB_TIME_BONUS,
+  PLAYER_RADIUS,
   PLAYER_SPEED,
   SLOW_DURATION,
   SLOWED_SPEED_FACTOR,
@@ -29,6 +30,7 @@ import {
 } from './hazards.js';
 import { createPlayer, setPlayerColor } from './player.js';
 import { createOrbMaterial, createPortalMaterial } from './shaders.js';
+import { createGalaxyTexture } from './galaxy.js';
 import {
   LEVEL_ADVANCE_BONUS,
   loadHighScore,
@@ -55,7 +57,7 @@ const gameRoot = document.querySelector('#game');
 const previewCanvas = document.querySelector('#preview-canvas');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#07131d');
+scene.background = createGalaxyTexture();
 scene.fog = new THREE.Fog('#07131d', 25, 55);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
@@ -142,9 +144,11 @@ grid.material.opacity = 0.32;
 scene.add(grid);
 
 const wallMaterial = new THREE.MeshStandardMaterial({
-  color: '#1b333c',
+  color: '#2b4651',
   roughness: 0.62,
   metalness: 0.28,
+  emissive: '#101e26',
+  emissiveIntensity: 0.45,
 });
 const xWallGeometry = new THREE.BoxGeometry(WALL_THICKNESS, 1.2, 28);
 const zWallGeometry = new THREE.BoxGeometry(28, 1.2, WALL_THICKNESS);
@@ -172,14 +176,9 @@ const obstacleGeometry = new THREE.BoxGeometry(
   1.25,
   OBSTACLE_HALF_DEPTH * 2,
 );
-const obstaclePositions = [
-  [-4.6, -3.3],
-  [4.7, 2.5],
-  [-2.6, 5.3],
-  [5.8, -5.2],
-  [-6.6, 3.2],
-  [2.1, -1.3],
-];
+const BOX_COUNT = 6;
+let obstaclePositions = generateSafePositions([], INITIAL_ORB_POSITIONS, BOX_COUNT, 3.5);
+const boxMeshes = [];
 const obstacles = [];
 for (const [x, z] of obstaclePositions) {
   const obstacle = new THREE.Mesh(obstacleGeometry, obstacleMaterial);
@@ -187,7 +186,101 @@ for (const [x, z] of obstaclePositions) {
   obstacle.castShadow = true;
   obstacle.receiveShadow = true;
   scene.add(obstacle);
+  boxMeshes.push(obstacle);
   obstacles.push(obstacle);
+}
+
+const relayBaseMaterial = new THREE.MeshStandardMaterial({
+  color: '#73828b',
+  roughness: 0.45,
+  metalness: 0.65,
+});
+const relayTrimMaterial = new THREE.MeshStandardMaterial({
+  color: '#b6cbd0',
+  roughness: 0.3,
+  metalness: 0.7,
+});
+const solarPanelMaterial = new THREE.MeshStandardMaterial({
+  color: '#17436c',
+  emissive: '#0b2542',
+  emissiveIntensity: 0.35,
+  roughness: 0.3,
+  metalness: 0.55,
+});
+const relayLightMaterial = new THREE.MeshStandardMaterial({
+  color: '#77f4ff',
+  emissive: '#22d9f2',
+  emissiveIntensity: 1.6,
+  roughness: 0.2,
+  metalness: 0.3,
+});
+const relayBaseGeometry = new THREE.CylinderGeometry(0.62, 0.72, 0.22, 12);
+const relayMastGeometry = new THREE.CylinderGeometry(0.045, 0.07, 1.05, 10);
+const relayTankGeometry = new THREE.CylinderGeometry(0.12, 0.14, 0.46, 10);
+const solarPanelGeometry = new THREE.BoxGeometry(0.62, 0.06, 0.46);
+const dishGeometry = new THREE.CircleGeometry(0.34, 24);
+const dishRimGeometry = new THREE.TorusGeometry(0.34, 0.025, 8, 24);
+const relayLightGeometry = new THREE.SphereGeometry(0.075, 12, 8);
+const SPACE_RELAY_COUNT = 4;
+const spaceRelays = [];
+for (let relayIndex = 0; relayIndex < SPACE_RELAY_COUNT; relayIndex += 1) {
+  const relay = new THREE.Group();
+
+  const addPart = (geometry, material, position, rotation = [0, 0, 0]) => {
+    const part = new THREE.Mesh(geometry, material);
+    part.position.set(...position);
+    part.rotation.set(...rotation);
+    part.castShadow = true;
+    part.receiveShadow = true;
+    relay.add(part);
+  };
+
+  addPart(relayBaseGeometry, relayBaseMaterial, [0, -0.01, 0]);
+  addPart(relayMastGeometry, relayTrimMaterial, [0, 0.61, 0]);
+  addPart(relayTankGeometry, relayBaseMaterial, [-0.43, 0.23, 0.12]);
+  addPart(relayTankGeometry, relayBaseMaterial, [0.43, 0.23, 0.12]);
+  addPart(solarPanelGeometry, solarPanelMaterial, [-0.72, 0.68, 0], [0, 0, -0.08]);
+  addPart(solarPanelGeometry, solarPanelMaterial, [0.72, 0.68, 0], [0, 0, 0.08]);
+  addPart(dishGeometry, solarPanelMaterial, [0, 1.15, 0], [-Math.PI / 2, 0, 0]);
+  addPart(dishRimGeometry, relayTrimMaterial, [0, 1.16, 0], [Math.PI / 2, 0, 0]);
+  addPart(relayLightGeometry, relayLightMaterial, [0, 1.23, 0]);
+
+  scene.add(relay);
+  obstacles.push(relay);
+  spaceRelays.push(relay);
+}
+
+function placeSpaceRelays(reservedPositions) {
+  const positions = generateSafePositions(
+    obstaclePositions,
+    reservedPositions,
+    spaceRelays.length,
+    2.5,
+  );
+  spaceRelays.forEach((relay, index) => {
+    const [x, z] = positions[index];
+    relay.position.set(x, 0, z);
+    relay.rotation.y = THREE.MathUtils.randFloat(0, Math.PI * 2);
+  });
+  return positions;
+}
+
+function placeBoxes(reservedPositions) {
+  obstaclePositions = generateSafePositions(
+    [],
+    reservedPositions,
+    boxMeshes.length,
+    3.5,
+  );
+  boxMeshes.forEach((box, index) => {
+    const [x, z] = obstaclePositions[index];
+    box.position.set(x, 0.625, z);
+  });
+}
+
+function placeLevelObjects(reservedPositions) {
+  placeBoxes(reservedPositions);
+  return placeSpaceRelays(reservedPositions);
 }
 
 const player = createPlayer('#176e68');
@@ -276,7 +369,7 @@ function clearHazards() {
   hazards = [];
 }
 
-function populateLevel(orbPositions, levelNumber) {
+function populateLevel(orbPositions, levelNumber, relayPositions) {
   placeOrbs(orbPositions);
   clearHazards();
   hazards = Array.from(
@@ -285,22 +378,25 @@ function populateLevel(orbPositions, levelNumber) {
   );
   const hazardPositions = generateSafePositions(
     obstaclePositions,
-    orbPositions,
+    [...orbPositions, ...relayPositions],
     hazards.length,
     HAZARD_PLACEMENT_DISTANCE,
   );
   placeSpikyOrbs(hazards, hazardPositions);
   hazards.forEach((hazard) => scene.add(hazard.mesh));
 }
-populateLevel(INITIAL_ORB_POSITIONS, 1);
+const initialRelayPositions = placeSpaceRelays(INITIAL_ORB_POSITIONS);
+populateLevel(INITIAL_ORB_POSITIONS, 1, initialRelayPositions);
 
-const decorationGeometry = new THREE.ConeGeometry(0.2, 0.72, 5);
+const WALL_SPIKE_RADIUS = 0.34;
+const WALL_SPIKE_HEIGHT = 1.45;
+const decorationGeometry = new THREE.ConeGeometry(WALL_SPIKE_RADIUS, WALL_SPIKE_HEIGHT, 5);
 const decorationMaterial = new THREE.MeshStandardMaterial({
-  color: '#38646c',
+  color: '#c7a52a',
   roughness: 0.46,
   metalness: 0.38,
-  emissive: '#11353a',
-  emissiveIntensity: 0.45,
+  emissive: '#6b5310',
+  emissiveIntensity: 0.5,
 });
 const decorationTransforms = [];
 for (let i = 0; i < 16; i += 1) {
@@ -329,7 +425,7 @@ function setDecorationMode(instanced) {
     );
     const transform = new THREE.Object3D();
     decorationTransforms.forEach(([x, z, rotation], index) => {
-      transform.position.set(x, 0.26, z);
+      transform.position.set(x, floor.position.y + WALL_SPIKE_HEIGHT / 2, z);
       transform.rotation.y = rotation;
       transform.scale.setScalar(0.8 + (index % 4) * 0.12);
       transform.updateMatrix();
@@ -342,7 +438,7 @@ function setDecorationMode(instanced) {
   } else {
     decorations = decorationTransforms.map(([x, z, rotation], index) => {
       const mesh = new THREE.Mesh(decorationGeometry, decorationMaterial);
-      mesh.position.set(x, 0.26, z);
+      mesh.position.set(x, floor.position.y + WALL_SPIKE_HEIGHT / 2, z);
       mesh.rotation.y = rotation;
       mesh.scale.setScalar(0.8 + (index % 4) * 0.12);
       mesh.castShadow = true;
@@ -354,6 +450,14 @@ function setDecorationMode(instanced) {
   setInstancingMode(instanced);
 }
 setDecorationMode(true);
+
+function touchesWallSpike() {
+  return decorationTransforms.some(([spikeX, spikeZ], index) => {
+    const scale = 0.8 + (index % 4) * 0.12;
+    const contactDistance = PLAYER_RADIUS + WALL_SPIKE_RADIUS * scale;
+    return Math.hypot(player.position.x - spikeX, player.position.z - spikeZ) < contactDistance;
+  });
+}
 
 const pressedKeys = new Set();
 const blockedKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']);
@@ -417,7 +521,6 @@ function applyLevelTheme() {
   const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
   orbMaterial.uniforms.uOrbColor.value.set(theme.orb);
   floor.material.color.set(theme.floor).lerp(new THREE.Color('#d0d7db'), 0.6);
-  scene.background.set(theme.sky);
   scene.fog.color.set(theme.sky);
   fillLight.color.set(theme.orb);
   portalRing.material.color.set(theme.orb);
@@ -440,7 +543,9 @@ function advanceLevel() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  populateLevel(generateOrbPositions(obstaclePositions), level);
+  const relayPositions = placeLevelObjects([]);
+  const orbPositions = generateOrbPositions(obstaclePositions, relayPositions);
+  populateLevel(orbPositions, level, relayPositions);
   slowTimeRemaining = 0;
   updateSlowStatus(0);
   portal.visible = false;
@@ -463,7 +568,8 @@ function resetGame() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  populateLevel(INITIAL_ORB_POSITIONS, level);
+  const relayPositions = placeLevelObjects(INITIAL_ORB_POSITIONS);
+  populateLevel(INITIAL_ORB_POSITIONS, level, relayPositions);
   slowTimeRemaining = 0;
   updateSlowStatus(0);
   portal.visible = false;
@@ -518,6 +624,12 @@ function updateGame(delta) {
     resolveObstacleCollisions(player, obstacles);
   }
   if (detectSpikyOrbContact(player, hazards)) slowTimeRemaining = SLOW_DURATION;
+  if (touchesWallSpike()) {
+    slowTimeRemaining = SLOW_DURATION;
+    player.position.x = 0;
+    player.position.z = 0;
+    player.rotation.y = 0;
+  }
   updateSlowStatus(slowTimeRemaining);
 
   for (const orb of orbs) {

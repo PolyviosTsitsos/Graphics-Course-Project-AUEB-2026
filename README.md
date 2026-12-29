@@ -1,4 +1,4 @@
-# Orbital Collector
+# Astronaut Orb Collector
 
 A small Three.js collection game created for the AUEB Computer Graphics final assignment.
 
@@ -32,7 +32,8 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 - Move with **WASD** or the **arrow keys**.
 - Drag the main view to orbit the camera; use the mouse wheel to zoom.
-- Avoid the red spiky orbs; they patrol horizontally or vertically, and contact slows movement for 2 seconds. Each new level adds one hazard, and all hazards disappear after collecting the 10 orbs.
+- Avoid the red spiky orbs; they patrol horizontally or vertically, and contact slows movement for 2 seconds. Touching the larger mustard-yellow cones along the arena border teleports you to the center and slows you for 2 seconds. Each new level adds one orb hazard, and all orb hazards disappear after collecting the 10 orbs.
+- The cargo crates and four collidable orbital relay outposts—with satellite dishes, solar panels, oxygen tanks, and beacon lights—are randomly repositioned each level.
 - Each level starts with 30 seconds. Collect all 10 energy orbs and reach the portal; each orb adds 2 seconds.
 - Reaching the portal starts the next level with new orb positions, a different orb color, and a matching arena palette.
 - Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score and top 10 completed runs persist in the browser. Click **HIGH SCORE** to pause and view the leaderboard.

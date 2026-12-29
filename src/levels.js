@@ -56,6 +56,6 @@ export function generateSafePositions(
   return positions;
 }
 
-export function generateOrbPositions(obstaclePositions) {
-  return generateSafePositions(obstaclePositions, [], ORB_COUNT);
+export function generateOrbPositions(obstaclePositions, reservedPositions = []) {
+  return generateSafePositions(obstaclePositions, reservedPositions, ORB_COUNT);
 }
