@@ -29,13 +29,22 @@ import {
 } from './hazards.js';
 import { createPlayer, setPlayerColor } from './player.js';
 import { createOrbMaterial, createPortalMaterial } from './shaders.js';
-import { LEVEL_ADVANCE_BONUS, loadHighScore, ORB_POINTS, saveHighScore } from './scoring.js';
+import {
+  LEVEL_ADVANCE_BONUS,
+  loadHighScore,
+  loadTopScores,
+  ORB_POINTS,
+  recordScore,
+  saveHighScore,
+} from './scoring.js';
 import {
   bindUiActions,
   hideGameOver,
+  hideLeaderboard,
   setInstancingMode,
   setMissionText,
   showGameOver,
+  showLeaderboard,
   updateHud as renderHud,
   updatePerformanceHud,
   updateSlowStatus,
@@ -389,6 +398,21 @@ function updateHighScore() {
   saveHighScore(highScore);
 }
 
+let leaderboardOpen = false;
+function openLeaderboard() {
+  if (leaderboardOpen) return;
+  leaderboardOpen = true;
+  if (gameState === 'playing') gameState = 'paused';
+  showLeaderboard(loadTopScores());
+}
+
+function closeLeaderboard() {
+  if (!leaderboardOpen) return;
+  leaderboardOpen = false;
+  if (gameState === 'paused') gameState = 'playing';
+  hideLeaderboard();
+}
+
 function applyLevelTheme() {
   const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
   orbMaterial.uniforms.uOrbColor.value.set(theme.orb);
@@ -402,6 +426,7 @@ function applyLevelTheme() {
 
 function finishGame() {
   gameState = 'lost';
+  recordScore(totalScore);
   updateSlowStatus(0);
   showGameOver({ level, score, orbCount: ORB_COUNT, totalScore, runTime });
 }
@@ -429,6 +454,7 @@ function advanceLevel() {
 }
 
 function resetGame() {
+  if (gameState === 'playing' && totalScore > 0) recordScore(totalScore);
   level = 1;
   score = 0;
   totalScore = 0;
@@ -458,16 +484,18 @@ bindUiActions({
   onToggleInstancing() {
     setDecorationMode(!decorationsInstanced);
   },
+  onOpenLeaderboard: openLeaderboard,
+  onCloseLeaderboard: closeLeaderboard,
 });
 
 function updateGame(delta) {
+  if (gameState !== 'playing') return;
   elapsed += delta;
   orbMaterial.uniforms.uTime.value = elapsed;
   portalMaterial.uniforms.uTime.value = elapsed;
   player.position.y = Math.sin(elapsed * 4) * 0.035;
   animateSpikyOrbs(hazards, elapsed, delta, obstaclePositions);
 
-  if (gameState !== 'playing') return;
   runTime += delta;
   timeLeft = Math.max(0, timeLeft - delta);
   slowTimeRemaining = Math.max(0, slowTimeRemaining - delta);

@@ -37,7 +37,18 @@
           <p id="mission-text" class="mission-text">Collect all 10 energy orbs, then reach the portal.</p>
           <div class="scoreboard" aria-live="polite">
             <div class="score-metric"><span>SCORE</span><strong id="total-score">0</strong></div>
-            <div class="score-metric"><span>HIGH SCORE</span><strong id="high-score">0</strong></div>
+            <button
+              id="high-score-button"
+              class="score-metric leaderboard-trigger"
+              type="button"
+              aria-label="Pause and view top 10 scores"
+              aria-haspopup="dialog"
+              aria-controls="leaderboard-overlay"
+              aria-expanded="false"
+            >
+              <span>HIGH SCORE</span>
+              <strong id="high-score">0</strong>
+            </button>
             <div class="score-metric"><span>RUN TIME</span><strong id="run-time">00:00</strong></div>
           </div>
           <p id="slow-status" class="slow-status" role="status" hidden></p>
@@ -82,6 +93,19 @@
         <h2 id="result-title"></h2>
         <p id="result-message"></p>
         <button id="play-again-button" class="primary-button">Play again</button>
+      </div>
+      <div id="leaderboard-overlay" class="leaderboard-overlay" hidden>
+        <section
+          class="leaderboard-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="leaderboard-title"
+        >
+          <p class="eyebrow">PAUSED</p>
+          <h2 id="leaderboard-title">Top 10 scores</h2>
+          <ol id="leaderboard-list" class="leaderboard-list"></ol>
+          <button id="leaderboard-resume" class="primary-button" type="button">Resume game</button>
+        </section>
       </div>
       <div class="bottom-note">THREE.JS · CUSTOM GLSL · INSTANCED MESHES</div>
     </main>

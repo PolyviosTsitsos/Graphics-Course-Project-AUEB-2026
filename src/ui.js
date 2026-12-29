@@ -11,6 +11,10 @@ const elements = {
   score: getElement('#score'),
   totalScore: getElement('#total-score'),
   highScore: getElement('#high-score'),
+  highScoreButton: getElement('#high-score-button'),
+  leaderboardOverlay: getElement('#leaderboard-overlay'),
+  leaderboardList: getElement('#leaderboard-list'),
+  leaderboardResume: getElement('#leaderboard-resume'),
   runTime: getElement('#run-time'),
   timer: getElement('#timer'),
   fps: getElement('#fps'),
@@ -67,12 +71,48 @@ export function hideGameOver() {
   elements.resultBanner.hidden = true;
 }
 
+export function showLeaderboard(scores) {
+  elements.leaderboardList.replaceChildren();
+  if (scores.length === 0) {
+    const emptyMessage = document.createElement('li');
+    emptyMessage.className = 'leaderboard-empty';
+    emptyMessage.textContent = 'No scores yet. Finish a run to set a score.';
+    elements.leaderboardList.append(emptyMessage);
+  } else {
+    scores.forEach((score, index) => {
+      const row = document.createElement('li');
+      const rank = document.createElement('span');
+      const value = document.createElement('strong');
+      rank.className = 'leaderboard-rank';
+      rank.textContent = `#${index + 1}`;
+      value.textContent = String(score);
+      row.append(rank, value);
+      elements.leaderboardList.append(row);
+    });
+  }
+  elements.leaderboardOverlay.hidden = false;
+  elements.highScoreButton.setAttribute('aria-expanded', 'true');
+  elements.leaderboardResume.focus();
+}
+
+export function hideLeaderboard() {
+  elements.leaderboardOverlay.hidden = true;
+  elements.highScoreButton.setAttribute('aria-expanded', 'false');
+  elements.highScoreButton.focus();
+}
+
 export function setInstancingMode(instanced) {
   elements.optimizationLabel.textContent = `Instancing: ${instanced ? 'ON' : 'OFF'}`;
   elements.optimizationButton.setAttribute('aria-pressed', String(instanced));
 }
 
-export function bindUiActions({ onColorChange, onReset, onToggleInstancing }) {
+export function bindUiActions({
+  onColorChange,
+  onReset,
+  onToggleInstancing,
+  onOpenLeaderboard,
+  onCloseLeaderboard,
+}) {
   elements.swatches.forEach((button) => {
     button.addEventListener('click', () => {
       const color = button.dataset.color;
@@ -87,4 +127,9 @@ export function bindUiActions({ onColorChange, onReset, onToggleInstancing }) {
   elements.optimizationButton.addEventListener('click', onToggleInstancing);
   elements.resetButton.addEventListener('click', onReset);
   elements.playAgainButton.addEventListener('click', onReset);
+  elements.highScoreButton.addEventListener('click', onOpenLeaderboard);
+  elements.leaderboardResume.addEventListener('click', onCloseLeaderboard);
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') onCloseLeaderboard();
+  });
 }

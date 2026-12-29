@@ -35,7 +35,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Avoid the red spiky orbs; they patrol horizontally or vertically, and contact slows movement for 2 seconds. Each new level adds one hazard, and all hazards disappear after collecting the 10 orbs.
 - Each level starts with 30 seconds. Collect all 10 energy orbs and reach the portal; each orb adds 2 seconds.
 - Reaching the portal starts the next level with new orb positions, a different orb color, and a matching arena palette.
-- Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score persists in the browser, and the HUD tracks total run time across levels.
+- Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score and top 10 completed runs persist in the browser. Click **HIGH SCORE** to pause and view the leaderboard.
 - Use **Avatar Lab** to change the player suit color. Drag its preview to orbit the separate avatar camera.
 - Use **Restart mission** to start over.
 - Toggle **Instancing** to compare the live draw-call count with individual meshes. FPS and frame time are displayed in the top bar.
