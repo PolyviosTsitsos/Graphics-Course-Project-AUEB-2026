@@ -2,6 +2,10 @@
 
 A small Three.js collection game created for the AUEB Computer Graphics final assignment.
 
+## Assignment reference
+
+The original course brief is included at [docs/AUEB Computer Graphics Project Assignment 2026-27.pdf](<docs/AUEB Computer Graphics Project Assignment 2026-27.pdf>).
+
 ## Run locally
 
 ```bash
@@ -17,7 +21,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - `src/player.js` builds the avatar and applies suit-color changes.
 - `src/collisions.js` handles arena bounds and obstacle response.
 - `src/levels.js` defines level palettes and generates collectible positions.
-- `src/hazards.js` creates spiky hazards and handles their contact state.
+- `src/hazards.js` creates and patrols spiky hazards and handles their contact state.
 - `src/shaders.js` creates the orb and portal shader materials.
 - `src/scoring.js` defines scoring values, formats run time, and loads/saves the high score.
 - `src/ui.js` updates the HUD and connects interface actions.
@@ -28,7 +32,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 - Move with **WASD** or the **arrow keys**.
 - Drag the main view to orbit the camera; use the mouse wheel to zoom.
-- Avoid the red spiky orbs; contact slows movement for 2 seconds.
+- Avoid the red spiky orbs; they patrol horizontally or vertically, and contact slows movement for 2 seconds. Each new level adds one hazard, and all hazards disappear after collecting the 10 orbs.
 - Each level starts with 30 seconds. Collect all 10 energy orbs and reach the portal; each orb adds 2 seconds.
 - Reaching the portal starts the next level with new orb positions, a different orb color, and a matching arena palette.
 - Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score persists in the browser, and the HUD tracks total run time across levels.

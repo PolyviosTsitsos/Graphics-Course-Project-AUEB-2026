@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   ARENA_HALF_SIZE,
   GAME_DURATION,
+  OBSTACLE_HALF_DEPTH,
+  OBSTACLE_HALF_WIDTH,
   ORB_COUNT,
   ORB_TIME_BONUS,
   PLAYER_SPEED,
@@ -18,10 +20,11 @@ import {
   generateSafePositions,
 } from './levels.js';
 import {
-  HAZARD_COUNT,
+  HAZARD_PLACEMENT_DISTANCE,
   animateSpikyOrbs,
   createSpikyOrb,
   detectSpikyOrbContact,
+  getHazardCount,
   placeSpikyOrbs,
 } from './hazards.js';
 import { createPlayer, setPlayerColor } from './player.js';
@@ -126,7 +129,11 @@ const obstacleMaterial = new THREE.MeshStandardMaterial({
   roughness: 0.48,
   metalness: 0.42,
 });
-const obstacleGeometry = new THREE.BoxGeometry(2.4, 1.25, 1.5);
+const obstacleGeometry = new THREE.BoxGeometry(
+  OBSTACLE_HALF_WIDTH * 2,
+  1.25,
+  OBSTACLE_HALF_DEPTH * 2,
+);
 const obstaclePositions = [
   [-4.6, -3.3],
   [4.7, 2.5],
@@ -191,8 +198,7 @@ const orbs = INITIAL_ORB_POSITIONS.map(([x, z], index) => {
   scene.add(mesh);
   return { mesh, collected: false, phase: index * 0.8 };
 });
-const hazards = Array.from({ length: HAZARD_COUNT }, (_, index) => createSpikyOrb(index));
-hazards.forEach((hazard) => scene.add(hazard.mesh));
+let hazards = [];
 
 const portalMaterial = createPortalMaterial();
 const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), portalMaterial);
@@ -227,16 +233,28 @@ function placeOrbs(positions) {
   });
 }
 
-function populateLevel(orbPositions) {
+function clearHazards() {
+  hazards.forEach((hazard) => scene.remove(hazard.mesh));
+  hazards = [];
+}
+
+function populateLevel(orbPositions, levelNumber) {
   placeOrbs(orbPositions);
+  clearHazards();
+  hazards = Array.from(
+    { length: getHazardCount(levelNumber) },
+    (_, index) => createSpikyOrb(index),
+  );
   const hazardPositions = generateSafePositions(
     obstaclePositions,
     orbPositions,
-    HAZARD_COUNT,
+    hazards.length,
+    HAZARD_PLACEMENT_DISTANCE,
   );
   placeSpikyOrbs(hazards, hazardPositions);
+  hazards.forEach((hazard) => scene.add(hazard.mesh));
 }
-populateLevel(INITIAL_ORB_POSITIONS);
+populateLevel(INITIAL_ORB_POSITIONS, 1);
 
 const decorationGeometry = new THREE.ConeGeometry(0.2, 0.72, 5);
 const decorationMaterial = new THREE.MeshStandardMaterial({
@@ -368,7 +386,7 @@ function advanceLevel() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  populateLevel(generateOrbPositions(obstaclePositions));
+  populateLevel(generateOrbPositions(obstaclePositions), level);
   slowTimeRemaining = 0;
   updateSlowStatus(0);
   portal.visible = false;
@@ -390,7 +408,7 @@ function resetGame() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  populateLevel(INITIAL_ORB_POSITIONS);
+  populateLevel(INITIAL_ORB_POSITIONS, level);
   slowTimeRemaining = 0;
   updateSlowStatus(0);
   portal.visible = false;
@@ -418,7 +436,7 @@ function updateGame(delta) {
   orbMaterial.uniforms.uTime.value = elapsed;
   portalMaterial.uniforms.uTime.value = elapsed;
   player.position.y = Math.sin(elapsed * 4) * 0.035;
-  animateSpikyOrbs(hazards, elapsed, delta);
+  animateSpikyOrbs(hazards, elapsed, delta, obstaclePositions);
 
   if (gameState !== 'playing') return;
   runTime += delta;
@@ -457,6 +475,7 @@ function updateGame(delta) {
       timeLeft += ORB_TIME_BONUS;
       updateHighScore();
       if (score === ORB_COUNT) {
+        clearHazards();
         portal.visible = true;
         portalRing.visible = true;
         setMissionText('All orbs secured. Reach the glowing portal at the arena center!');

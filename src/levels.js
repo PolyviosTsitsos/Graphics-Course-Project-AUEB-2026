@@ -22,7 +22,12 @@ export const INITIAL_ORB_POSITIONS = [
   [-8, 1],
 ];
 
-export function generateSafePositions(obstaclePositions, reservedPositions, count) {
+export function generateSafePositions(
+  obstaclePositions,
+  reservedPositions,
+  count,
+  minimumDistance = 3.2,
+) {
   const positions = [];
   for (let attempt = 0; positions.length < count && attempt < 2000; attempt += 1) {
     const x = THREE.MathUtils.randFloat(-10.5, 10.5);
@@ -32,10 +37,10 @@ export function generateSafePositions(obstaclePositions, reservedPositions, coun
     );
     const isTooCloseToCenter = Math.hypot(x, z) < 3.2;
     const isTooCloseToReservedPosition = reservedPositions.some(([otherX, otherZ]) =>
-      Math.hypot(x - otherX, z - otherZ) < 3.2,
+      Math.hypot(x - otherX, z - otherZ) < minimumDistance,
     );
     const isTooCloseToGeneratedPosition = positions.some(([otherX, otherZ]) =>
-      Math.hypot(x - otherX, z - otherZ) < 3.2,
+      Math.hypot(x - otherX, z - otherZ) < minimumDistance,
     );
     if (
       overlapsObstacle ||
