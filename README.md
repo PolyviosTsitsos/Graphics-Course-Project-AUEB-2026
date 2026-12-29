@@ -33,7 +33,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 - All game geometry and visual effects are generated in code; there are no third-party art assets.
 - Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/).
-- Project implementation was developed with GitHub Copilot assistance. The student is responsible for understanding and explaining the submitted code and techniques.
+- Project implementation was developed with GitHub Copilot assistance.
 
 ## Team
 
