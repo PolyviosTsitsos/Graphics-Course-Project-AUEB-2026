@@ -55,6 +55,17 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Two authored GLSL effects: animated orb surfaces and a rippling portal.
 - 64 repeated perimeter decorations rendered either as one `InstancedMesh` or as individual meshes. The HUD reports FPS, smoothed frame time, and draw calls while toggling between the two modes.
 
+### Optimization measurement
+
+Measured in Microsoft Edge 159 on Windows at a 716 × 1064 CSS-pixel viewport (device pixel ratio 1.25), in level 1 with the player stationary and the default camera view. I compared the two modes in two short paired runs, allowing a brief settling period after each toggle and sampling the HUD for 2.4 seconds per mode. The order was reversed in the second run.
+
+| Mode | Draw calls, run 1 | Draw calls, run 2 | Mean draw calls | Mean FPS | Mean frame time |
+|---|---:|---:|---:|---:|---:|
+| Instancing on | 85 | 89 | 87 | 165 | 6.1 ms |
+| Instancing off | 111 | 107 | 109 | 165 | 6.1 ms |
+
+In these captures, instancing reduced the measured draw calls by 22 per frame on average (about 20%). FPS and frame time did not measurably improve: both modes stayed at the observed 165 FPS and about 6.1 ms per frame. This demonstrates fewer draw calls in this browser and scene, not a general FPS improvement; results can vary with hardware, browser, viewport, and scene state.
+
 ## Credits
 
 - Floor texture: [Metal Plates 009](https://ambientcg.com/view?id=MetalPlates009) from ambientCG, CC0 1.0.
