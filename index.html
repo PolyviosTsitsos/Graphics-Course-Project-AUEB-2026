@@ -28,9 +28,14 @@
 
       <section class="objective panel">
         <span class="status-dot"></span>
-        <div>
+        <div class="objective-content">
           <p class="eyebrow">MISSION</p>
-          <p id="mission-text">Collect all 10 energy orbs, then reach the portal.</p>
+          <p id="mission-text" class="mission-text">Collect all 10 energy orbs, then reach the portal.</p>
+          <div class="scoreboard" aria-live="polite">
+            <div class="score-metric"><span>SCORE</span><strong id="total-score">0</strong></div>
+            <div class="score-metric"><span>HIGH SCORE</span><strong id="high-score">0</strong></div>
+            <div class="score-metric"><span>RUN TIME</span><strong id="run-time">00:00</strong></div>
+          </div>
         </div>
       </section>
 

@@ -71,10 +71,15 @@ h1 span { color: var(--accent); }
 
 .objective {
   top: 112px; left: 32px; max-width: 365px; padding: 13px 16px;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: flex-start; gap: 12px;
 }
-.objective p:last-child { margin: 4px 0 0; color: #d4e2e1; font-size: 12px; line-height: 1.5; }
+.objective-content { flex: 1; min-width: 0; }
+.objective .mission-text { margin: 4px 0 0; color: #d4e2e1; font-size: 12px; line-height: 1.5; }
 .status-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.scoreboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.score-metric { display: grid; gap: 4px; min-width: 0; }
+.score-metric span { color: var(--muted); font: 8px 'DM Mono', monospace; letter-spacing: .1em; white-space: nowrap; }
+.score-metric strong { color: #f2fbf8; font: 500 13px 'DM Mono', monospace; white-space: nowrap; }
 
 .controls-hint { left: 32px; bottom: 32px; width: 255px; padding: 16px; }
 .controls-hint > p:nth-child(2) { margin: 11px 0 8px; }

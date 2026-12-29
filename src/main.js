@@ -12,6 +12,9 @@ const ARENA_LIMIT = ARENA_HALF_SIZE - WALL_THICKNESS / 2 - PLAYER_RADIUS;
 const gameRoot = document.querySelector('#game');
 const levelElement = document.querySelector('#level');
 const scoreElement = document.querySelector('#score');
+const totalScoreElement = document.querySelector('#total-score');
+const highScoreElement = document.querySelector('#high-score');
+const runTimeElement = document.querySelector('#run-time');
 const timerElement = document.querySelector('#timer');
 const fpsElement = document.querySelector('#fps');
 const frameTimeElement = document.querySelector('#frame-time');
@@ -21,6 +24,8 @@ const resultBanner = document.querySelector('#result-banner');
 const resultTitle = document.querySelector('#result-title');
 const resultMessage = document.querySelector('#result-message');
 const previewCanvas = document.querySelector('#preview-canvas');
+const HIGH_SCORE_STORAGE_KEY = 'orbital-collector-high-score';
+const savedHighScore = Number(window.localStorage.getItem(HIGH_SCORE_STORAGE_KEY));
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#07131d');
@@ -420,7 +425,10 @@ window.addEventListener('blur', () => pressedKeys.clear());
 
 let level = 1;
 let score = 0;
+let totalScore = 0;
+let highScore = Number.isSafeInteger(savedHighScore) && savedHighScore >= 0 ? savedHighScore : 0;
 let timeLeft = GAME_DURATION;
+let runTime = 0;
 let gameState = 'playing';
 let previousFrame = performance.now();
 let smoothedFrameTime = 16.7;
@@ -429,8 +437,29 @@ let elapsed = 0;
 function updateHud() {
   levelElement.textContent = String(level).padStart(2, '0');
   scoreElement.textContent = `${String(score).padStart(2, '0')} / ${ORB_COUNT}`;
+  totalScoreElement.textContent = String(totalScore);
+  highScoreElement.textContent = String(highScore);
+  runTimeElement.textContent = formatRunTime(runTime);
   const seconds = Math.max(0, Math.ceil(timeLeft));
   timerElement.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function formatRunTime(seconds) {
+  const totalSeconds = Math.floor(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainingSeconds = totalSeconds % 60;
+  const formattedMinutes = String(minutes).padStart(2, '0');
+  const formattedSeconds = String(remainingSeconds).padStart(2, '0');
+  return hours > 0
+    ? `${String(hours).padStart(2, '0')}:${formattedMinutes}:${formattedSeconds}`
+    : `${formattedMinutes}:${formattedSeconds}`;
+}
+
+function updateHighScore() {
+  if (totalScore <= highScore) return;
+  highScore = totalScore;
+  window.localStorage.setItem(HIGH_SCORE_STORAGE_KEY, String(highScore));
 }
 
 function applyLevelTheme() {
@@ -447,12 +476,15 @@ function applyLevelTheme() {
 function finishGame() {
   gameState = 'lost';
   resultTitle.textContent = 'Time expired';
-  resultMessage.textContent = `You recovered ${score} of ${ORB_COUNT} orbs on level ${level}. Try again.`;
+  resultMessage.textContent =
+    `Level ${level}: ${score}/${ORB_COUNT} orbs · Score ${totalScore} · Time ${formatRunTime(runTime)}.`;
   resultBanner.hidden = false;
   missionText.textContent = 'Mission failed — restart to try again.';
 }
 
 function advanceLevel() {
+  totalScore += 10;
+  updateHighScore();
   level += 1;
   score = 0;
   timeLeft = GAME_DURATION;
@@ -473,7 +505,9 @@ function advanceLevel() {
 function resetGame() {
   level = 1;
   score = 0;
+  totalScore = 0;
   timeLeft = GAME_DURATION;
+  runTime = 0;
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
@@ -540,6 +574,7 @@ function updateGame(delta) {
   player.position.y = Math.sin(elapsed * 4) * 0.035;
 
   if (gameState !== 'playing') return;
+  runTime += delta;
   timeLeft = Math.max(0, timeLeft - delta);
 
   const forward = Number(pressedKeys.has('w') || pressedKeys.has('arrowup')) -
@@ -568,6 +603,8 @@ function updateGame(delta) {
       orb.collected = true;
       orb.mesh.visible = false;
       score += 1;
+      totalScore += 1;
+      updateHighScore();
       if (score === ORB_COUNT) {
         portal.visible = true;
         portalRing.visible = true;
