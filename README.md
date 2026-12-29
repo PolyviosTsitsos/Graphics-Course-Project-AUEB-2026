@@ -37,4 +37,4 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 ## Team
 
-Add the team member name(s) before submission.
+Polyvios Tsitsos
