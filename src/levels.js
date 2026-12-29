@@ -22,23 +22,35 @@ export const INITIAL_ORB_POSITIONS = [
   [-8, 1],
 ];
 
-export function generateOrbPositions(obstaclePositions, orbCount = ORB_COUNT) {
+export function generateSafePositions(obstaclePositions, reservedPositions, count) {
   const positions = [];
-  for (let attempt = 0; positions.length < orbCount && attempt < 2000; attempt += 1) {
+  for (let attempt = 0; positions.length < count && attempt < 2000; attempt += 1) {
     const x = THREE.MathUtils.randFloat(-10.5, 10.5);
     const z = THREE.MathUtils.randFloat(-10.5, 10.5);
     const overlapsObstacle = obstaclePositions.some(([obstacleX, obstacleZ]) =>
       Math.abs(x - obstacleX) < 2.1 && Math.abs(z - obstacleZ) < 1.65,
     );
     const isTooCloseToCenter = Math.hypot(x, z) < 3.2;
-    const isTooCloseToOrb = positions.some(([otherX, otherZ]) =>
+    const isTooCloseToReservedPosition = reservedPositions.some(([otherX, otherZ]) =>
       Math.hypot(x - otherX, z - otherZ) < 3.2,
     );
-    if (overlapsObstacle || isTooCloseToCenter || isTooCloseToOrb) continue;
+    const isTooCloseToGeneratedPosition = positions.some(([otherX, otherZ]) =>
+      Math.hypot(x - otherX, z - otherZ) < 3.2,
+    );
+    if (
+      overlapsObstacle ||
+      isTooCloseToCenter ||
+      isTooCloseToReservedPosition ||
+      isTooCloseToGeneratedPosition
+    ) continue;
     positions.push([x, z]);
   }
-  if (positions.length !== orbCount) {
-    throw new Error(`Could not place all ${orbCount} orbs for the next level.`);
+  if (positions.length !== count) {
+    throw new Error(`Could not place all ${count} objects for the next level.`);
   }
   return positions;
+}
+
+export function generateOrbPositions(obstaclePositions) {
+  return generateSafePositions(obstaclePositions, [], ORB_COUNT);
 }

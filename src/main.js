@@ -5,10 +5,25 @@ import {
   GAME_DURATION,
   ORB_COUNT,
   ORB_TIME_BONUS,
+  PLAYER_SPEED,
+  SLOW_DURATION,
+  SLOWED_SPEED_FACTOR,
   WALL_THICKNESS,
 } from './constants.js';
 import { clampPlayerToArena, resolveObstacleCollisions } from './collisions.js';
-import { INITIAL_ORB_POSITIONS, LEVEL_THEMES, generateOrbPositions } from './levels.js';
+import {
+  INITIAL_ORB_POSITIONS,
+  LEVEL_THEMES,
+  generateOrbPositions,
+  generateSafePositions,
+} from './levels.js';
+import {
+  HAZARD_COUNT,
+  animateSpikyOrbs,
+  createSpikyOrb,
+  detectSpikyOrbContact,
+  placeSpikyOrbs,
+} from './hazards.js';
 import { createPlayer, setPlayerColor } from './player.js';
 import { createOrbMaterial, createPortalMaterial } from './shaders.js';
 import { LEVEL_ADVANCE_BONUS, loadHighScore, ORB_POINTS, saveHighScore } from './scoring.js';
@@ -20,6 +35,7 @@ import {
   showGameOver,
   updateHud as renderHud,
   updatePerformanceHud,
+  updateSlowStatus,
 } from './ui.js';
 import './style.css';
 
@@ -175,6 +191,8 @@ const orbs = INITIAL_ORB_POSITIONS.map(([x, z], index) => {
   scene.add(mesh);
   return { mesh, collected: false, phase: index * 0.8 };
 });
+const hazards = Array.from({ length: HAZARD_COUNT }, (_, index) => createSpikyOrb(index));
+hazards.forEach((hazard) => scene.add(hazard.mesh));
 
 const portalMaterial = createPortalMaterial();
 const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), portalMaterial);
@@ -208,6 +226,17 @@ function placeOrbs(positions) {
     if (!orb.mesh.parent) scene.add(orb.mesh);
   });
 }
+
+function populateLevel(orbPositions) {
+  placeOrbs(orbPositions);
+  const hazardPositions = generateSafePositions(
+    obstaclePositions,
+    orbPositions,
+    HAZARD_COUNT,
+  );
+  placeSpikyOrbs(hazards, hazardPositions);
+}
+populateLevel(INITIAL_ORB_POSITIONS);
 
 const decorationGeometry = new THREE.ConeGeometry(0.2, 0.72, 5);
 const decorationMaterial = new THREE.MeshStandardMaterial({
@@ -289,6 +318,7 @@ let totalScore = 0;
 let highScore = loadHighScore();
 let timeLeft = GAME_DURATION;
 let runTime = 0;
+let slowTimeRemaining = 0;
 let gameState = 'playing';
 let previousFrame = performance.now();
 let smoothedFrameTime = 16.7;
@@ -325,6 +355,7 @@ function applyLevelTheme() {
 
 function finishGame() {
   gameState = 'lost';
+  updateSlowStatus(0);
   showGameOver({ level, score, orbCount: ORB_COUNT, totalScore, runTime });
 }
 
@@ -337,7 +368,9 @@ function advanceLevel() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  placeOrbs(generateOrbPositions(obstaclePositions));
+  populateLevel(generateOrbPositions(obstaclePositions));
+  slowTimeRemaining = 0;
+  updateSlowStatus(0);
   portal.visible = false;
   portalRing.visible = false;
   hideGameOver();
@@ -357,7 +390,9 @@ function resetGame() {
   gameState = 'playing';
   player.position.set(0, 0, 0);
   player.rotation.y = 0;
-  placeOrbs(INITIAL_ORB_POSITIONS);
+  populateLevel(INITIAL_ORB_POSITIONS);
+  slowTimeRemaining = 0;
+  updateSlowStatus(0);
   portal.visible = false;
   portalRing.visible = false;
   hideGameOver();
@@ -383,10 +418,12 @@ function updateGame(delta) {
   orbMaterial.uniforms.uTime.value = elapsed;
   portalMaterial.uniforms.uTime.value = elapsed;
   player.position.y = Math.sin(elapsed * 4) * 0.035;
+  animateSpikyOrbs(hazards, elapsed, delta);
 
   if (gameState !== 'playing') return;
   runTime += delta;
   timeLeft = Math.max(0, timeLeft - delta);
+  slowTimeRemaining = Math.max(0, slowTimeRemaining - delta);
 
   const forward = Number(pressedKeys.has('w') || pressedKeys.has('arrowup')) -
     Number(pressedKeys.has('s') || pressedKeys.has('arrowdown'));
@@ -398,12 +435,15 @@ function updateGame(delta) {
   cameraRight.crossVectors(cameraForward, worldUp).normalize();
   movementVector.copy(cameraForward).multiplyScalar(forward).addScaledVector(cameraRight, sideways);
   if (movementVector.lengthSq() > 0) {
-    movementVector.normalize().multiplyScalar(6.2 * delta);
+    const speed = slowTimeRemaining > 0 ? PLAYER_SPEED * SLOWED_SPEED_FACTOR : PLAYER_SPEED;
+    movementVector.normalize().multiplyScalar(speed * delta);
     player.position.add(movementVector);
     player.rotation.y = Math.atan2(movementVector.x, movementVector.z);
     clampPlayerToArena(player);
     resolveObstacleCollisions(player, obstacles);
   }
+  if (detectSpikyOrbContact(player, hazards)) slowTimeRemaining = SLOW_DURATION;
+  updateSlowStatus(slowTimeRemaining);
 
   for (const orb of orbs) {
     if (orb.collected) continue;

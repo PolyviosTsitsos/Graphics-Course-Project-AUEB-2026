@@ -17,6 +17,7 @@ const elements = {
   frameTime: getElement('#frame-time'),
   drawCalls: getElement('#draw-calls'),
   mission: getElement('#mission-text'),
+  slowStatus: getElement('#slow-status'),
   resultBanner: getElement('#result-banner'),
   resultTitle: getElement('#result-title'),
   resultMessage: getElement('#result-message'),
@@ -46,6 +47,12 @@ export function updatePerformanceHud({ fps, frameTime, drawCalls }) {
 
 export function setMissionText(text) {
   elements.mission.textContent = text;
+}
+
+export function updateSlowStatus(seconds) {
+  const slowed = seconds > 0;
+  elements.slowStatus.hidden = !slowed;
+  if (slowed) elements.slowStatus.textContent = `SLOWED · ${seconds.toFixed(1)}s`;
 }
 
 export function showGameOver({ level, score, orbCount, totalScore, runTime }) {
