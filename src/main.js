@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   ARENA_HALF_SIZE,
   GAME_DURATION,
+  HAZARD_RADIUS,
   OBSTACLE_HALF_DEPTH,
   OBSTACLE_HALF_WIDTH,
   ORB_COUNT,
@@ -16,9 +17,9 @@ import {
 import { clampPlayerToArena, resolveObstacleCollisions } from './collisions.js';
 import {
   INITIAL_ORB_POSITIONS,
-  LEVEL_THEMES,
   generateOrbPositions,
   generateSafePositions,
+  getLevelTheme,
 } from './levels.js';
 import {
   HAZARD_PLACEMENT_DISTANCE,
@@ -451,12 +452,55 @@ function setDecorationMode(instanced) {
 }
 setDecorationMode(true);
 
-function touchesWallSpike() {
+function touchesWallSpike(x = player.position.x, z = player.position.z) {
   return decorationTransforms.some(([spikeX, spikeZ], index) => {
     const scale = 0.8 + (index % 4) * 0.12;
     const contactDistance = PLAYER_RADIUS + WALL_SPIKE_RADIUS * scale;
-    return Math.hypot(player.position.x - spikeX, player.position.z - spikeZ) < contactDistance;
+    return Math.hypot(x - spikeX, z - spikeZ) < contactDistance;
   });
+}
+
+function findSafeTeleportPosition() {
+  const remainingOrbs = orbs.filter((orb) => !orb.collected);
+  let destination = null;
+  let farthestOrbDistance = -1;
+
+  for (let attempt = 0; attempt < 1000; attempt += 1) {
+    const x = THREE.MathUtils.randFloat(-10.5, 10.5);
+    const z = THREE.MathUtils.randFloat(-10.5, 10.5);
+    const overlapsBox = obstaclePositions.some(([boxX, boxZ]) =>
+      Math.abs(x - boxX) < OBSTACLE_HALF_WIDTH + PLAYER_RADIUS &&
+      Math.abs(z - boxZ) < OBSTACLE_HALF_DEPTH + PLAYER_RADIUS,
+    );
+    const overlapsRelay = spaceRelays.some((relay) =>
+      Math.abs(x - relay.position.x) < OBSTACLE_HALF_WIDTH + PLAYER_RADIUS &&
+      Math.abs(z - relay.position.z) < OBSTACLE_HALF_DEPTH + PLAYER_RADIUS,
+    );
+    const overlapsHazard = hazards.some((hazard) =>
+      Math.hypot(x - hazard.mesh.position.x, z - hazard.mesh.position.z) <
+      PLAYER_RADIUS + HAZARD_RADIUS,
+    );
+    if (
+      Math.hypot(x, z) < 3.2 ||
+      overlapsBox ||
+      overlapsRelay ||
+      overlapsHazard ||
+      touchesWallSpike(x, z)
+    ) continue;
+
+    const nearestOrbDistance = remainingOrbs.length
+      ? Math.min(...remainingOrbs.map((orb) =>
+        Math.hypot(x - orb.mesh.position.x, z - orb.mesh.position.z),
+      ))
+      : Infinity;
+    if (nearestOrbDistance > farthestOrbDistance) {
+      destination = { x, z };
+      farthestOrbDistance = nearestOrbDistance;
+    }
+  }
+
+  if (!destination) throw new Error('Could not find a safe teleport destination.');
+  return destination;
 }
 
 const pressedKeys = new Set();
@@ -518,7 +562,7 @@ function closeLeaderboard() {
 }
 
 function applyLevelTheme() {
-  const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
+  const theme = getLevelTheme(level);
   orbMaterial.uniforms.uOrbColor.value.set(theme.orb);
   floor.material.color.set(theme.floor).lerp(new THREE.Color('#d0d7db'), 0.6);
   scene.fog.color.set(theme.sky);
@@ -552,8 +596,7 @@ function advanceLevel() {
   portalRing.visible = false;
   hideGameOver();
   applyLevelTheme();
-  const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
-  setMissionText(`Level ${level}: collect 10 ${theme.name} orbs, then reach the portal.`);
+  setMissionText(`Level ${level}: collect 10 orbs, then reach the portal.`);
   controls.target.set(0, 0, 0);
   updateHud();
 }
@@ -575,7 +618,7 @@ function resetGame() {
   portal.visible = false;
   portalRing.visible = false;
   hideGameOver();
-  setMissionText('Collect all 10 energy orbs, then reach the portal.');
+  setMissionText('Collect 10 orbs, then reach the portal.');
   applyLevelTheme();
   controls.target.set(0, 0, 0);
   updateHud();
@@ -624,10 +667,11 @@ function updateGame(delta) {
     resolveObstacleCollisions(player, obstacles);
   }
   if (detectSpikyOrbContact(player, hazards)) slowTimeRemaining = SLOW_DURATION;
-  if (touchesWallSpike()) {
+  if (score < ORB_COUNT && touchesWallSpike()) {
     slowTimeRemaining = SLOW_DURATION;
-    player.position.x = 0;
-    player.position.z = 0;
+    const destination = findSafeTeleportPosition();
+    player.position.x = destination.x;
+    player.position.z = destination.z;
     player.rotation.y = 0;
   }
   updateSlowStatus(slowTimeRemaining);

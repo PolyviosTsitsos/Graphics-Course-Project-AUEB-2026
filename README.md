@@ -1,5 +1,7 @@
 # Astronaut Orb Collector
 
+**Polyvios Tsitsos — 3170163**
+
 A small Three.js collection game created for the AUEB Computer Graphics final assignment.
 
 ## Assignment reference
@@ -21,7 +23,7 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - `src/player.js` builds the avatar and applies suit-color changes.
 - `src/collisions.js` handles arena bounds and obstacle response.
 - `src/levels.js` defines level palettes and generates collectible positions.
-- `src/hazards.js` creates and patrols spiky hazards and handles their contact state.
+- `src/hazards.js` creates and patrols Spiky Balls and handles their contact state.
 - `src/shaders.js` creates the orb and portal shader materials.
 - `src/scoring.js` defines scoring values, formats run time, and loads/saves the high score.
 - `src/ui.js` updates the HUD and connects interface actions.
@@ -32,10 +34,12 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 
 - Move with **WASD** or the **arrow keys**.
 - Drag the main view to orbit the camera; use the mouse wheel to zoom.
-- Avoid the red spiky orbs; they patrol horizontally or vertically, and contact slows movement for 2 seconds. Touching the larger mustard-yellow cones along the arena border teleports you to the center and slows you for 2 seconds. Each new level adds one orb hazard, and all orb hazards disappear after collecting the 10 orbs.
-- The cargo crates and four collidable orbital relay outposts—with satellite dishes, solar panels, oxygen tanks, and beacon lights—are randomly repositioned each level.
-- Each level starts with 30 seconds. Collect all 10 energy orbs and reach the portal; each orb adds 2 seconds.
-- Reaching the portal starts the next level with new orb positions, a different orb color, and a matching arena palette.
+- **Goal:** Each level starts with 30 seconds. Collect 10 orbs, then reach the portal at the arena center before time runs out to advance. Every orb adds 2 seconds.
+- **Spiky Balls:** These red hazards patrol horizontally or vertically. Contact slows movement for 2 seconds. One more appears each level, up to 10; all disappear once you collect 10 orbs.
+- **Border Cones:** Before all 10 orbs are collected, touching a mustard-yellow cone teleports you to a safe spot far from the remaining orbs and slows movement for 2 seconds. They stop teleporting you after all 10 are collected.
+- **Cargo crates and relay outposts:** These are collidable and randomly repositioned each level. Relays have satellite dishes, solar panels, oxygen tanks, and beacon lights.
+- Reaching the portal starts the next level with new orb positions and a matching arena palette.
+- The five hand-designed level themes are followed by procedurally generated palettes that continue changing as levels advance.
 - Each orb adds 1 point; entering the next level adds a 10-point bonus. The best score and top 10 completed runs persist in the browser. Click **HIGH SCORE** to pause and view the leaderboard.
 - Use **Avatar Lab** to choose a teal, red, pink, or white player suit. Drag its preview to orbit the separate avatar camera.
 - Use **Restart mission** to start over.
@@ -58,6 +62,3 @@ Open the local URL printed by Vite. To make a production build, run `npm run bui
 - Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/).
 - Project implementation was developed with GitHub Copilot assistance.
 
-## Team
-
-Polyvios Tsitsos

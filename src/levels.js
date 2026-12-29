@@ -9,6 +9,22 @@ export const LEVEL_THEMES = [
   { name: 'blue', orb: '#70a8ff', floor: '#15243a', sky: '#091426' },
 ];
 
+export function getLevelTheme(level) {
+  const preset = LEVEL_THEMES[level - 1];
+  if (preset) return preset;
+
+  const hue = (((level - 1) * 0.618033988749895) % 1 + 1) % 1;
+  const orb = new THREE.Color().setHSL(hue, 0.78, 0.62);
+  const floor = new THREE.Color().setHSL((hue + 0.08) % 1, 0.38, 0.16);
+  const sky = new THREE.Color().setHSL((hue + 0.18) % 1, 0.5, 0.075);
+  return {
+    name: `nebula ${level}`,
+    orb: `#${orb.getHexString()}`,
+    floor: `#${floor.getHexString()}`,
+    sky: `#${sky.getHexString()}`,
+  };
+}
+
 export const INITIAL_ORB_POSITIONS = [
   [-9, -9],
   [-6, -1],

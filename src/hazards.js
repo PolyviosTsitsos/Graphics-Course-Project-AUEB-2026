@@ -10,6 +10,7 @@ import {
 } from './constants.js';
 
 export const BASE_HAZARD_COUNT = 4;
+export const MAX_HAZARD_COUNT = 10;
 export const HAZARD_PLACEMENT_DISTANCE = 2;
 
 const SPIKE_COUNT = 12;
@@ -33,7 +34,7 @@ const spikeMaterial = new THREE.MeshStandardMaterial({
 });
 
 export function getHazardCount(level) {
-  return BASE_HAZARD_COUNT + level - 1;
+  return Math.min(BASE_HAZARD_COUNT + level - 1, MAX_HAZARD_COUNT);
 }
 
 export function createSpikyOrb(index) {
